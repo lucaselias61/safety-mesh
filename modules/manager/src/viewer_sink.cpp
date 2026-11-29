@@ -39,8 +39,8 @@ ViewerSink::ViewerSink(
 
 void ViewerSink::cameras(const std::vector<CameraConfig> &cameras) {
   for (const auto &camera : cameras)
-    viewer_->log_static("cams/" + camera.extrinsics.serial,
-                        viewer::transform(camera.extrinsics.camera_to_world));
+    viewer_->log_static("cams/" + camera.serial,
+                        viewer::transform(camera.camera_to_world));
 }
 
 void ViewerSink::robot(const RobotState &state) {

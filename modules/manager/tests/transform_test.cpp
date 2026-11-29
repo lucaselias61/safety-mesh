@@ -1,6 +1,7 @@
-// Checks load_camera_extrinsics on pose files in cam_node calibrate's format.
+// Checks load_camera_config on pose files in cam_node calibrate's format.
 // Needs no camera.
 
+#include "config.hpp"
 #include "transform.hpp"
 
 #include <chrono>
@@ -45,7 +46,7 @@ std::string write(const std::string &json) {
 
 bool rejects(const std::string &json, const std::string &serial = "1234") {
   try {
-    load_camera_extrinsics(write(json), serial);
+    load_camera_config(write(json), serial);
   } catch (const std::runtime_error &) {
     return true;
   }
@@ -53,16 +54,15 @@ bool rejects(const std::string &json, const std::string &serial = "1234") {
 }
 
 void test_valid() {
-  const auto extrinsics =
-      load_camera_extrinsics(write(pose_json(valid_rows)), "1234");
-  CHECK(extrinsics.serial == "1234");
-  CHECK(extrinsics.reprojection_error_px == 0.25);
-  CHECK(extrinsics.estimated_at == std::chrono::system_clock::time_point(
-                                       std::chrono::seconds(1763435565)));
+  const auto camera = load_camera_config(write(pose_json(valid_rows)), "1234");
+  CHECK(camera.serial == "1234");
+  CHECK(camera.reprojection_error_px == 0.25);
+  CHECK(camera.estimated_at == std::chrono::system_clock::time_point(
+                                   std::chrono::seconds(1763435565)));
   // Rows as written, not transposed.
-  CHECK(extrinsics.camera_to_world[0][1] == -1.0);
-  CHECK(extrinsics.camera_to_world[1][0] == 1.0);
-  CHECK(extrinsics.camera_to_world[2][3] == 0.3);
+  CHECK(camera.camera_to_world[0][1] == -1.0);
+  CHECK(camera.camera_to_world[1][0] == 1.0);
+  CHECK(camera.camera_to_world[2][3] == 0.3);
 }
 
 void test_invalid() {
@@ -83,7 +83,7 @@ void test_invalid() {
       pose_json("[[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]")));
   CHECK(rejects(pose_json(valid_rows), "1234") == false);
   try {
-    load_camera_extrinsics("/nonexistent/pose.json", "1234");
+    load_camera_config("/nonexistent/pose.json", "1234");
     CHECK(false);
   } catch (const std::runtime_error &) {
   }

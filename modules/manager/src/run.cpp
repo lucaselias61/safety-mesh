@@ -2,6 +2,7 @@
 #include "config.hpp"
 #include "kinematics.hpp"
 #include "logger.hpp"
+#include "robot_pose.hpp"
 #include "shutdown.hpp"
 
 #include <comm/ads.hpp>
@@ -19,11 +20,8 @@
 
 namespace {
 
-// The KUKA PLC sends the TCP in millimeters and the joints in degrees.
-constexpr double plc_length_m = 0.001;
-
 struct Options {
-  std::string config = "config/manager.json";
+  std::string config_dir = "config";
   double rate_hz = 10.0;
   int stale_ms = 500;
   int timeout_ms = 100;
@@ -58,13 +56,13 @@ RobotState world_state(const RobotConfig &robot, const RobotPose &pose,
   return state;
 }
 
-void poll(RobotLink &link, const ManagerConfig &config, const Options &options,
-          Logger &logger) {
+void poll(RobotLink &link, const std::string &local_net_id,
+          const Options &options, Logger &logger) {
   const auto &robot = *link.robot;
   try {
     if (!link.client) {
       link.client.emplace(comm::AdsConfig{
-          robot.plc.ip, robot.plc.net_id, robot.plc.port, config.local_net_id,
+          robot.plc.ip, robot.plc.net_id, robot.plc.port, local_net_id,
           std::chrono::milliseconds(options.timeout_ms)});
       link.poller.emplace(*link.client, robot.plc.symbol,
                           std::chrono::milliseconds(options.stale_ms));
@@ -89,7 +87,8 @@ void poll(RobotLink &link, const ManagerConfig &config, const Options &options,
 
 void run(const Options &options) {
   Logger logger = Logger::from_env();
-  const ManagerConfig config = load_manager_config(options.config);
+  const ManagerConfig config = load_manager_config(options.config_dir);
+  const std::string net_id = local_net_id();
   logger.cameras(config.cameras);
 
   // Built once and never resized: each poller refers to its link's client.
@@ -108,7 +107,7 @@ void run(const Options &options) {
   auto next = std::chrono::steady_clock::now();
   while (!shutdown_requested) {
     for (auto &link : links)
-      poll(link, config, options, logger);
+      poll(link, net_id, options, logger);
     next += period;
     // Don't try to catch up after a slow reconnect.
     next = std::max(next, std::chrono::steady_clock::now());
@@ -123,9 +122,11 @@ void run_cmd(CLI::App &app) {
   auto options = std::make_shared<Options>();
   auto *command = app.add_subcommand(
       "run", "Log camera poses and robots in the world frame until stopped");
-  command->add_option("--config", options->config, "Path to manager.json")
+  command
+      ->add_option("--config-dir", options->config_dir,
+                   "Folder with robots/ and cameras/")
       ->capture_default_str()
-      ->check(CLI::ExistingFile);
+      ->check(CLI::ExistingDirectory);
   command->add_option("--rate", options->rate_hz, "Robot polls per second")
       ->capture_default_str()
       ->check(CLI::Range(0.1, 1000.0));

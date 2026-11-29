@@ -1,27 +1,32 @@
 #include "transform.hpp"
-#include "json_transform.hpp"
 
-#include <nlohmann/json.hpp>
-
-#include <ctime>
-#include <fstream>
-#include <iomanip>
-#include <sstream>
+#include <cmath>
 #include <stdexcept>
 
 namespace {
 
-/// @throws std::runtime_error if text is not YYYY-MM-DDTHH:MM:SSZ.
-std::chrono::system_clock::time_point parse_utc(const std::string &text) {
-  std::tm utc{};
-  std::istringstream in(text);
-  in >> std::get_time(&utc, "%Y-%m-%dT%H:%M:%SZ");
-  if (in.fail())
-    throw std::runtime_error("estimated_at is not UTC ISO 8601: " + text);
-  return std::chrono::system_clock::from_time_t(timegm(&utc));
-}
+// Allowed error of R * R^T against identity and of det(R) against 1.
+constexpr double rotation_tolerance = 1e-3;
 
 } // namespace
+
+void validate_transform(const Transform &t, const std::string &name) {
+  if (t[3][0] != 0 || t[3][1] != 0 || t[3][2] != 0 || t[3][3] != 1)
+    throw std::runtime_error(name + " last row must be 0 0 0 1");
+  for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t j = 0; j < 3; ++j) {
+      double dot = 0;
+      for (std::size_t k = 0; k < 3; ++k)
+        dot += t[i][k] * t[j][k];
+      if (std::abs(dot - (i == j ? 1.0 : 0.0)) > rotation_tolerance)
+        throw std::runtime_error(name + " rotation is not orthonormal");
+    }
+  const double det = t[0][0] * (t[1][1] * t[2][2] - t[1][2] * t[2][1]) -
+                     t[0][1] * (t[1][0] * t[2][2] - t[1][2] * t[2][0]) +
+                     t[0][2] * (t[1][0] * t[2][1] - t[1][1] * t[2][0]);
+  if (std::abs(det - 1.0) > rotation_tolerance)
+    throw std::runtime_error(name + " rotation is a reflection");
+}
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Transform compose(const Transform &a, const Transform &b) {
@@ -39,26 +44,4 @@ Point3 apply(const Transform &t, const Point3 &p) {
     result[row] =
         t[row][0] * p[0] + t[row][1] * p[1] + t[row][2] * p[2] + t[row][3];
   return result;
-}
-
-CameraExtrinsics load_camera_extrinsics(const std::filesystem::path &path,
-                                        const std::string &expected_serial) {
-  try {
-    std::ifstream file(path);
-    if (!file)
-      throw std::runtime_error("cannot open file");
-    const auto json = nlohmann::json::parse(file);
-    CameraExtrinsics extrinsics{
-        json.at("serial").get<std::string>(),
-        parse_transform(json.at("camera_to_world"), "camera_to_world"),
-        json.at("reprojection_error_px").get<double>(),
-        parse_utc(json.at("estimated_at").get<std::string>())};
-    if (extrinsics.serial != expected_serial)
-      throw std::runtime_error("serial " + extrinsics.serial +
-                               " does not match " + expected_serial);
-    return extrinsics;
-  } catch (const std::exception &error) {
-    throw std::runtime_error("Invalid camera pose file " + path.string() +
-                             ": " + error.what());
-  }
 }

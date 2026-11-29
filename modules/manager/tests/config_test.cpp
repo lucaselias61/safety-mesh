@@ -1,4 +1,4 @@
-// Checks load_manager_config on a config directory written to a temp folder.
+// Checks load_manager_config on a config folder written to a temp folder.
 
 #include "config.hpp"
 
@@ -7,6 +7,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -25,18 +26,17 @@ namespace fs = std::filesystem;
 const char *const identity =
     "[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]";
 
-std::string manager_json(const std::string &base_to_world = identity) {
-  return std::string(R"({
-    "local_net_id": "1.2.3.4.1.1",
-    "cameras": [{"id": "cam_1", "serial": "1234"}],
-    "robots": [{
-      "id": "robot_1", "model": "arm",
-      "base_to_world": )") +
+std::string robot_json(const std::string &id = "robot_1",
+                       const std::string &a_m = "0.025",
+                       const std::string &base_to_world = identity) {
+  return R"({"id": ")" + id + R"(", "model": "arm",
+    "plc": {"ip": "10.0.0.2", "net_id": "10.0.0.2.1.1", "port": 852,
+            "symbol": "GVL.stRobotPose"},
+    "base_to_world": )" +
          base_to_world + R"(,
-      "plc": {"ip": "10.0.0.2", "net_id": "10.0.0.2.1.1", "port": 852,
-              "symbol": "GVL.stRobotPose"}
-    }]
-  })";
+    "joints": [{"name": "A1", "a_m": )" +
+         a_m + R"(, "alpha_deg": 0, "d_m": 0.4,
+                "theta_offset_deg": 0, "min_deg": null, "max_deg": null}]})";
 }
 
 const char *const camera_json = R"({
@@ -45,34 +45,27 @@ const char *const camera_json = R"({
   "camera_to_world": [[1, 0, 0, 0.5], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
 })";
 
-std::string model_json(const std::string &a_m) {
-  return R"({"model": "arm", "joints": [
-    {"name": "A1", "a_m": )" +
-         a_m +
-         R"(, "alpha_deg": 0, "d_m": 0.4, "theta_offset_deg": 0,
-     "min_deg": null, "max_deg": null}]})";
-}
-
 void write(const fs::path &path, const std::string &text) {
   fs::create_directories(path.parent_path());
   std::ofstream(path) << text;
 }
 
-/// Fresh config directory. Returns the manager.json path.
-fs::path config_dir(const std::string &manager, const std::string &model,
+/// Fresh config folder with these robot files and camera 1234.
+fs::path config_dir(const std::vector<std::string> &robots,
                     bool with_camera = true) {
   const auto dir = fs::temp_directory_path() / "manager_config_test";
   fs::remove_all(dir);
-  write(dir / "manager.json", manager);
-  write(dir / "robots" / "arm.json", model);
+  fs::create_directories(dir);
+  for (std::size_t i = 0; i < robots.size(); ++i)
+    write(dir / "robots" / ("robot_" + std::to_string(i) + ".json"), robots[i]);
   if (with_camera)
     write(dir / "cameras" / "1234.json", camera_json);
-  return dir / "manager.json";
+  return dir;
 }
 
-bool rejects(const fs::path &path) {
+bool rejects(const fs::path &dir) {
   try {
-    load_manager_config(path);
+    load_manager_config(dir);
   } catch (const std::runtime_error &) {
     return true;
   }
@@ -80,12 +73,10 @@ bool rejects(const fs::path &path) {
 }
 
 void test_valid() {
-  const auto config =
-      load_manager_config(config_dir(manager_json(), model_json("0.025")));
-  CHECK(config.local_net_id == "1.2.3.4.1.1");
+  const auto config = load_manager_config(config_dir({robot_json()}));
   CHECK(config.cameras.size() == 1);
-  CHECK(config.cameras[0].id == "cam_1");
-  CHECK(config.cameras[0].extrinsics.camera_to_world[0][3] == 0.5);
+  CHECK(config.cameras[0].serial == "1234");
+  CHECK(config.cameras[0].camera_to_world[0][3] == 0.5);
   CHECK(config.robots.size() == 1);
   const auto &robot = config.robots[0];
   CHECK(robot.id == "robot_1");
@@ -100,30 +91,40 @@ void test_valid() {
   }
 }
 
+void test_empty() {
+  // No robots/ or cameras/ folder: nothing to load.
+  const auto config = load_manager_config(config_dir({}, false));
+  CHECK(config.robots.empty());
+  CHECK(config.cameras.empty());
+}
+
 void test_null_dh() {
   // Null DH values load, without kinematics.
   const auto config =
-      load_manager_config(config_dir(manager_json(), model_json("null")));
+      load_manager_config(config_dir({robot_json("robot_1", "null")}));
   CHECK(!config.robots[0].model.dh.has_value());
 }
 
 void test_invalid() {
-  // Listed camera without a pose file.
-  CHECK(rejects(config_dir(manager_json(), model_json("0"), false)));
   // Not a rotation.
-  CHECK(rejects(config_dir(
-      manager_json("[[2, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]"),
-      model_json("0"))));
+  CHECK(rejects(config_dir({robot_json(
+      "robot_1", "0",
+      "[[2, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]")})));
   // Missing key.
-  CHECK(
-      rejects(config_dir(R"({"cameras": [], "robots": []})", model_json("0"))));
-  CHECK(rejects(fs::temp_directory_path() / "missing" / "manager.json"));
+  CHECK(rejects(config_dir({R"({"id": "robot_1"})"})));
+  // Same id twice.
+  CHECK(rejects(config_dir({robot_json(), robot_json()})));
+  // Camera file named after another serial.
+  const auto dir = config_dir({});
+  fs::rename(dir / "cameras" / "1234.json", dir / "cameras" / "5678.json");
+  CHECK(rejects(dir));
 }
 
 } // namespace
 
 int main() {
   test_valid();
+  test_empty();
   test_null_dh();
   test_invalid();
   if (failures > 0) {

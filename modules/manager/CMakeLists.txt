@@ -14,25 +14,32 @@ if(NOT TARGET comm_protobuf)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../comm" "${CMAKE_CURRENT_BINARY_DIR}/comm")
 endif()
 
-# Robot PLC input and forward kinematics, shared by the manager, tools and tests.
-add_library(manager_robot STATIC
+# Transforms and forward kinematics. Pure math, no I/O.
+add_library(manager_kinematics STATIC
+    src/transform.cpp
     src/kinematics.cpp
 )
-target_compile_features(manager_robot PUBLIC cxx_std_17)
-target_include_directories(manager_robot PUBLIC include)
-target_link_libraries(manager_robot PUBLIC comm_ads)
+target_compile_features(manager_kinematics PUBLIC cxx_std_17)
+target_include_directories(manager_kinematics PUBLIC include)
 
-# manager.json, transforms and camera poses from cam_node calibrate --out.
+# Robot pose from the PLC over ADS.
+add_library(manager_robot_pose STATIC
+    src/robot_pose.cpp
+)
+target_compile_features(manager_robot_pose PUBLIC cxx_std_17)
+target_include_directories(manager_robot_pose PUBLIC include)
+target_link_libraries(manager_robot_pose PUBLIC comm_ads)
+
+# Robot files and camera poses from config/.
 add_library(manager_config STATIC
-    src/transform.cpp
-    src/json_transform.cpp
     src/config.cpp
 )
 target_compile_features(manager_config PUBLIC cxx_std_17)
 target_include_directories(manager_config PUBLIC include)
 target_link_libraries(manager_config
-    PUBLIC manager_robot # config.hpp uses DhJoint.
-    PRIVATE nlohmann_json::nlohmann_json
+    PUBLIC
+        manager_kinematics # config.hpp uses DhJoint and Transform.
+        nlohmann_json::nlohmann_json # config.hpp returns nlohmann::json.
 )
 
 option(MANAGER_RERUN "Stream to a Rerun viewer when RERUN_URL is set" ON)
@@ -55,7 +62,7 @@ target_link_libraries(manager PRIVATE
     nlohmann_json::nlohmann_json
     fmt::fmt
     comm_protobuf
-    manager_robot
+    manager_robot_pose
     manager_config
 )
 
@@ -68,24 +75,13 @@ if(MANAGER_RERUN)
     target_compile_definitions(manager PRIVATE MANAGER_WITH_RERUN=1)
 endif()
 
-# Prints the robot pose read from the PLC: bin/ads_pose_probe --symbol ...
+# Prints the robot pose read from the PLC: bin/ads_pose_probe [--robot ...]
 add_executable(ads_pose_probe tools/ads_pose_probe.cpp)
 set_target_properties(ads_pose_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MANAGER_OUTPUT_DIR}")
-target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_robot)
+target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_robot_pose manager_config)
 
-option(MANAGER_BUILD_TESTS "Build manager tests" ON)
+option(MANAGER_BUILD_TESTS "Build manager unit tests" ON)
 if(MANAGER_BUILD_TESTS)
     enable_testing()
-    add_executable(manager_robot_pose_test tests/robot_pose_test.cpp)
-    target_link_libraries(manager_robot_pose_test PRIVATE manager_robot)
-    add_test(NAME manager_robot_pose COMMAND manager_robot_pose_test)
-    add_executable(manager_transform_test tests/transform_test.cpp)
-    target_link_libraries(manager_transform_test PRIVATE manager_config)
-    add_test(NAME manager_transform COMMAND manager_transform_test)
-    add_executable(manager_kinematics_test tests/kinematics_test.cpp)
-    target_link_libraries(manager_kinematics_test PRIVATE manager_robot)
-    add_test(NAME manager_kinematics COMMAND manager_kinematics_test)
-    add_executable(manager_config_test tests/config_test.cpp)
-    target_link_libraries(manager_config_test PRIVATE manager_config)
-    add_test(NAME manager_config COMMAND manager_config_test)
+    add_subdirectory(tests)
 endif()

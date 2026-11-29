@@ -91,11 +91,11 @@ void Logger::cameras(const std::vector<CameraConfig> &cameras) {
     viewer_->cameras(cameras);
 #endif
   for (const auto &camera : cameras) {
-    const auto &t = camera.extrinsics.camera_to_world;
-    info(fmt::format("Camera {} ({}) at [{:.3f} {:.3f} {:.3f}] m, "
+    const auto &t = camera.camera_to_world;
+    info(fmt::format("Camera {} at [{:.3f} {:.3f} {:.3f}] m, "
                      "reprojection {:.3f} px",
-                     camera.id, camera.extrinsics.serial, t[0][3], t[1][3],
-                     t[2][3], camera.extrinsics.reprojection_error_px));
+                     camera.serial, t[0][3], t[1][3], t[2][3],
+                     camera.reprojection_error_px));
   }
 }
 

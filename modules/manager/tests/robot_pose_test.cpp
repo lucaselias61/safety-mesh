@@ -1,7 +1,7 @@
 // Checks decode_robot_pose against both PLC layouts of ST_RobotPose.
 // Needs no PLC.
 
-#include "kinematics.hpp"
+#include "robot_pose.hpp"
 
 #include <cstdio>
 #include <cstring>

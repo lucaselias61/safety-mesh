@@ -65,24 +65,29 @@ Written in C++ because the Manager needs reliable state handling, safe concurren
 
 ```sh
 ./scripts/build.sh                 # RERUN=OFF builds without the viewer
-set -a; . ./.env; set +a           # LOG_LEVEL, RERUN_URL
-./bin/manager run --config config/manager.json
+set -a; . ./.env; set +a           # ADS_LOCAL_NET_ID, LOG_LEVEL, RERUN_URL
+./bin/manager run                  # --config-dir config (default)
 ```
 
 `run` loads the config, logs the camera poses once, then polls every robot's
 PLC (`--rate`, default 10 per second) until Ctrl+C. ADS errors warn once and
 retry every poll.
 
-`config/manager.json`:
+`run` loads every file of the config folder (`--config-dir`, default `config`):
 
-- `cameras`: `{id, serial}`. Each loads `config/cameras/<serial>.json`, written
-  by `cam_node calibrate --out` (or cam_node's `compose.calibrate.yaml`). A
-  listed camera without a valid file stops the start.
-- `robots`: `{id, model, base_to_world, plc}`. `base_to_world` is the robot
-  base pose in the world (board) frame, 4x4 as rows, meters. `model` loads
-  `config/robots/<model>.json`.
+- `robots/*.json`: one file per robot. Adding a robot is adding its file.
+  - `id`, `model`, `plc` (`ip`, `net_id`, `port`, `symbol`) and `joints` (DH
+    table).
+  - `base_to_world` is the robot base pose in the world (board) frame, 4x4 as
+    rows, meters.
+  - Two files with the same `id` stop the start.
+- `cameras/<serial>.json`: camera poses written by `cam_node calibrate --out`
+  (or cam_node's `compose.calibrate.yaml`). An invalid file stops the start.
+- A missing folder means no robots or no cameras.
+- `ADS_LOCAL_NET_ID` is this machine's AMS Net ID. It must match the static
+  route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.
-- Joint positions need every DH value in the model file. While any is `null`,
+- Joint positions need every DH value in the robot file. While any is `null`,
   only the TCP is logged.
 
 With `RERUN_URL` set, the camera poses go to `cams/<serial>` in the shared
