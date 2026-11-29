@@ -6,16 +6,17 @@ and its own decoding. If this works and the C++ probe doesn't, the bug is in
 our code; if neither works, check the AMS route and PLC configuration.
 
     pip install pyads
-    python3 tools/ads_pose_probe.py --symbol GVL.stRobotPose
+    python3 tools/ads_pose_probe.py [--robot config/robots/kuka_kr10_r1100.json]
 
-Needs a static AMS route on the PLC for this machine (local Net ID + IP).
-Linux/macOS only (pyads sets the local Net ID there).
-
-Defaults come from ADS_* environment variables, then from modules/manager/.env
-(see .env.example); command-line flags override both.
+- PLC address and symbol from the robot file, local Net ID from
+  ADS_LOCAL_NET_ID. Flags override them.
+- --robot defaults to the only file in config/robots/.
+- Needs a static AMS route on the PLC for this machine (local Net ID + IP).
+- Linux/macOS only (pyads sets the local Net ID there).
 """
 
 import argparse
+import json
 import os
 import struct
 import time
@@ -30,31 +31,19 @@ PACKED_SIZE = 4 + DOUBLES.size  # 100: pack_mode 1
 ALIGNED_SIZE = 8 + DOUBLES.size  # 104: 4 padding bytes after nCycle
 
 
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+ROBOTS_DIR = Path(__file__).resolve().parent.parent / "config" / "robots"
 
 
-def load_env_file(path: Path):
-    """Minimal .env loader: KEY=VALUE lines, # comments, optional quotes.
-    Variables already set in the environment take precedence."""
-    if not path.is_file():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip().removeprefix("export ").strip()
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
-        os.environ.setdefault(key, value)
+def default_robot():
+    files = sorted(ROBOTS_DIR.glob("*.json"))
+    if len(files) != 1:
+        raise SystemExit(f"Found {len(files)} robot files in {ROBOTS_DIR}. Pass --robot.")
+    return files[0]
 
 
-def env_bool(name: str, default: bool = False) -> bool:
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().lower() in ("1", "true", "yes", "on")
+def load_plc(path: Path):
+    # Robot file: plc {ip, net_id, port, symbol}.
+    return json.loads(path.read_text())["plc"]
 
 
 def decode(raw: bytes):
@@ -83,27 +72,26 @@ def connect(args):
 
 
 def main():
-    load_env_file(ENV_FILE)
-    env = os.environ.get
-
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--symbol", default=env("ADS_SYMBOL"),
-                        required=env("ADS_SYMBOL") is None,
-                        help="PLC path of ST_RobotPose, e.g. GVL.stRobotPose [ADS_SYMBOL]")
-    parser.add_argument("--plc-ip", default=env("ADS_PLC_IP", "192.168.137.49"),
-                        help="[ADS_PLC_IP]")
-    parser.add_argument("--plc-net-id", default=env("ADS_PLC_NET_ID", "130.149.137.49.1.1"),
-                        help="[ADS_PLC_NET_ID]")
-    parser.add_argument("--port", type=int, default=int(env("ADS_PORT", "852")),
-                        help="AMS port (852 = PLC runtime 2) [ADS_PORT]")
-    parser.add_argument("--local-net-id", default=env("ADS_LOCAL_NET_ID", "192.168.137.168.1.1"),
-                        help="AMS Net ID of this machine (must match the PLC route) [ADS_LOCAL_NET_ID]")
-    parser.add_argument("--rate", type=float, default=float(env("ADS_RATE", "10.0")),
-                        help="Polls per second [ADS_RATE]")
-    parser.add_argument("--raw", action=argparse.BooleanOptionalAction,
-                        default=env_bool("ADS_RAW"),
-                        help="Also print the raw bytes [ADS_RAW]")
+    parser.add_argument("--robot", type=Path, help="robot file (default: the only one in config/robots/)")
+    parser.add_argument("--symbol", help="PLC path of ST_RobotPose (default: plc.symbol)")
+    parser.add_argument("--plc-ip", help="(default: plc.ip)")
+    parser.add_argument("--plc-net-id", help="(default: plc.net_id)")
+    parser.add_argument("--port", type=int, help="AMS port, 852 = PLC runtime 2 (default: plc.port)")
+    parser.add_argument("--local-net-id",
+                        help="AMS Net ID of this machine, must match the PLC route (default: ADS_LOCAL_NET_ID)")
+    parser.add_argument("--rate", type=float, default=10.0, help="polls per second (default 10)")
+    parser.add_argument("--raw", action="store_true", help="also print the raw bytes")
     args = parser.parse_args()
+
+    plc_config = load_plc(args.robot or default_robot())
+    args.symbol = args.symbol or plc_config["symbol"]
+    args.plc_ip = args.plc_ip or plc_config["ip"]
+    args.plc_net_id = args.plc_net_id or plc_config["net_id"]
+    args.port = args.port or plc_config["port"]
+    args.local_net_id = args.local_net_id or os.environ.get("ADS_LOCAL_NET_ID")
+    if not args.local_net_id:
+        raise SystemExit("Set ADS_LOCAL_NET_ID (see .env.example) or pass --local-net-id.")
 
     pyads.open_port()
     pyads.set_local_address(args.local_net_id)
