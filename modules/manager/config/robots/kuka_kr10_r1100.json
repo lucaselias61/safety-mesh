@@ -1,11 +1,24 @@
 {
+  "id": "kr10_1",
   "model": "kuka_kr10_r1100",
+  "plc": {
+    "ip": "192.168.137.49",
+    "net_id": "130.149.137.49.1.1",
+    "port": 852,
+    "symbol": "GVL.stRobotPose"
+  },
+  "base_to_world": [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1]
+  ],
   "joints": [
-    { "name": "A1", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null },
-    { "name": "A2", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null },
-    { "name": "A3", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null },
-    { "name": "A4", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null },
-    { "name": "A5", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null },
-    { "name": "A6", "a_m": null, "alpha_deg": null, "d_m": null, "theta_offset_deg": null, "min_deg": null, "max_deg": null }
+    { "name": "A1", "a_m": 0.0, "alpha_deg": 0.0, "d_m": 0.575, "theta_offset_deg": -9.0, "min_deg": null, "max_deg": null },
+    { "name": "A2", "a_m": 0.175, "alpha_deg": -90.0, "d_m": 0.0, "theta_offset_deg": -90.0, "min_deg": null, "max_deg": null },
+    { "name": "A3", "a_m": 1.29, "alpha_deg": 90.0, "d_m": 0.0, "theta_offset_deg": 90.0, "min_deg": null, "max_deg": null },
+    { "name": "A4", "a_m": 1.035, "alpha_deg": 90.0, "d_m": 0.0, "theta_offset_deg": 0.0, "min_deg": null, "max_deg": null },
+    { "name": "A5", "a_m": 0.0, "alpha_deg": -90.0, "d_m": 0.185, "theta_offset_deg": 50.0, "min_deg": null, "max_deg": null },
+    { "name": "A6", "a_m": 0.0, "alpha_deg": 0.0, "d_m": 0.0, "theta_offset_deg": -30.0, "min_deg": null, "max_deg": null }
   ]
 }
