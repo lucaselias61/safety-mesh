@@ -2,6 +2,53 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## cam_node-0.5.0 - 2026-11-29
+#### Features
+- (**cam_node**) default extract_frames to 1280x720 - (f7aabd9) - lucaselias61
+- (**cam_node**) add the resolution to extract_frames file names - (ddd3a59) - lucaselias61
+- (**cam_node**) enlarge 3D keypoints and limbs in the Rerun viewer - (080b819) - lucaselias61
+- (**cam_node**) add tool to save 1 fps PNGs - (f587827) - lucaselias61
+- (**cam_node**) add tool to generate ChArUco as a pdf - (31297a9) - lucaselias61
+- (**cam_node**) record to a Rerun .rrd file by default in rec_stream - (4013c60) - lucaselias61
+- (**cam_node**) add tool to record depth and color to a .bag - (a8393d2) - lucaselias61
+- (**cam_node**) calibrate by serial, add a compose service and script for all cameras - (f598eb5) - lucaselias61
+- (**cam_node**) add calibrate --out to save the camera pose as JSON - (e02b1cf) - lucaselias61
+- (**cam_node**) draw COCO pose skeletons in 2D and 3D in Rerun - (5412722) - lucaselias61
+- (**cam_node**) compute 3D keypoints in the worker and show them in Rerun - (656dadd) - lucaselias61
+- (**cam_node**) use median depth of a 5x5 window for keypoints - (81fa9c9) - lucaselias61
+- (**cam_node**) lift 2D detections to 3D keypoints - (3e0def2) - lucaselias61
+- (**cam_node**) add PoseCamFrame and color_pixel_to_point to geometry - (e3441f4) - lucaselias61
+- (**cam_node**) add script to download YOLO11 pose models - (0194a32) - lucaselias61
+- (**cam_node**) stop calibration when the board corners move - (a11c162) - lucaselias61
+- (**cam_node**) calibrate with only the highest resolution color stream - (0138497) - lucaselias61
+- (**cam_node**) add calibrate command for ChArUco camera pose - (e5bbfdd) - lucaselias61
+- (**cam_node**) add ChArUco world pose estimator with test - (b05c23b) - lucaselias61
+- (**cam_node**) add log time and frame age, require global time from RS devices - (c06e5cd) - lucaselias61
+#### Bug Fixes
+- (**cam_node**) record to .db3 - (2841d4b) - lucaselias61
+- (**cam_node**) skip busy RealSense devices during discovery - (a80e4b1) - lucaselias61
+- (**cam_node**) use a fixed depth colormap range in Rerun - (9888299) - lucaselias61
+- (**compose**) use local image names and always build - (6aac012) - lucaselias61
+#### Tests
+- (**cam_node**) split tests into unit and live, add cam_pipeline_test - (a50a964) - lucaselias61
+- (**cam_node**) add docker test stage and scripts/test.sh - (94a4333) - lucaselias61
+#### Build system
+- (**cam_node**) reuse the existing image on compose up instead of always building. The image name is unique enough - (ab11a37) - lucaselias61
+- (**cam_node**) cache docker build dir - (7412ac0) - lucaselias61
+#### Refactoring
+- (**cam_node**) rename LoopTimings to CamNodeTimings - (9c2f1d5) - lucaselias61
+- (**cam_node**) always stream color and depth, require calibration - (d16dd99) - lucaselias61
+- (**cam_node**) read camera and engine settings from env vars - (83a85fc) - lucaselias61
+- (**cam_node**) move Rerun logging into rec_stream - (14b26ed) - lucaselias61
+- (**cam_node**) rename Detection to Detection2D - (d45a3b1) - lucaselias61
+- (**cam_node**) move Frames and frame timing into frames.hpp - (836b7a6) - lucaselias61
+- (**cam_node**) split Dockerfile into cpu and gpu build targets - (5378c2d) - lucaselias61
+- (**cam_node**) resolve abs and relative paths for the config file. Mount at fixed path. - (6d5d843) - lucaselias61
+- cam-node container rename - (bfec3fc) - lucaselias61
+- add root compose and pick cpu or gpu with INFERENCE - (853e4fe) - lucaselias61
+
+- - -
+
 ## cam_node-0.4.0 - 2026-11-13
 #### Features
 - (**cam_node**) add TENSORRT and RERUN docker build args - (9895bc2) - lucaselias61

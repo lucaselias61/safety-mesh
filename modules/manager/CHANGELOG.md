@@ -2,6 +2,28 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## manager-0.2.0 - 2026-11-29
+#### Features
+- (**comm**) add UDP transport and merge protocol into a single comm module - (0e2a3b6) - lucaselias61
+- (**manager**) describe the KR10 robot in one file with DH, PLC and base pose - (91db561) - lucaselias61
+- (**manager**) add run command and logger with optional Rerun output - (2809e3d) - lucaselias61
+- (**manager**) load manager.json, camera poses and robot kinematics - (a603c26) - lucaselias61
+- (**manager**) load camera poses from cam_node calibrate files - (bee1105) - lucaselias61
+- (**manager**) add manager_robot library to read robot pose over ADS - (0b4ca9c) - lucaselias61
+- (**manager**) add pyads cross-check for robot pose over ADS - (60278b2) - lucaselias61
+- (**plc**) add ST_RobotDH struct for the robot DH parameters - (9525ca9) - lucaselias61
+#### Bug Fixes
+- (**manager**) correct PLC IP and Net ID defaults in C++ ads_pose_probe - (2e42900) - lucaselias61
+#### Refactoring
+- (**comm**) flatten layout into comm_protobuf and comm_udp - (432b533) - lucaselias61
+- (**comm**) move protocol module to comm/protocol - (df0bdb7) - lucaselias61
+- (**manager**) load from 'config/' folders, split kinematics - (8fbe381) - lucaselias61
+- (**manager**) pyads PLC settings from the robot file - (d62731d) - lucaselias61
+#### Miscellaneous Chores
+- (**manager**) add .env.example with ADS pose probe defaults - (37c85fb) - lucaselias61
+
+- - -
+
 ## manager-0.1.0 - 2026-11-09
 #### Documentation
 - (**manager**) reset changelog for the manager package - (15c5b2a) - lucaselias61
