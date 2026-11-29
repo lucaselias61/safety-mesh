@@ -183,7 +183,7 @@ void ViewerSink::calibration(const geometry::Calibration &calibration) {
 void ViewerSink::frame(const Frames &frames,
                        const std::vector<Detection2D> &detections,
                        const std::vector<geometry::Detection3D> &poses,
-                       const LoopTimings &loop_timings) {
+                       const CamNodeTimings &loop_timings) {
   const auto color_frame = frames.get_color_frame();
   const auto depth_frame = frames.get_depth_frame();
   const rs2::frame reference =
@@ -210,7 +210,7 @@ void ViewerSink::frame(const Frames &frames,
   }
 }
 
-void ViewerSink::timings(const LoopTimings &loop_timings) {
+void ViewerSink::timings(const CamNodeTimings &loop_timings) {
   const auto now = Clock::now();
   viewer_->log("health/wait_ms", rerun::Scalars(to_ms(loop_timings.wait)));
   viewer_->log("health/detect_ms", rerun::Scalars(to_ms(loop_timings.detect)));

@@ -100,7 +100,7 @@ void Logger::frame(
     [[maybe_unused]] const Frames &frames,
     const std::vector<Detection2D> &detections,
     [[maybe_unused]] const std::vector<geometry::Detection3D> &poses,
-    [[maybe_unused]] const LoopTimings &timings) {
+    [[maybe_unused]] const CamNodeTimings &timings) {
 #ifdef CAM_NODE_WITH_RERUN
   if (viewer_)
     viewer_->frame(frames, detections, poses, timings);

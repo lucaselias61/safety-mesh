@@ -88,10 +88,10 @@ public:
 
   void frame(const Frames &frames, const std::vector<Detection2D> &detections,
              const std::vector<geometry::Detection3D> &poses,
-             const LoopTimings &timings);
+             const CamNodeTimings &timings);
 
 private:
-  void timings(const LoopTimings &timings);
+  void timings(const CamNodeTimings &timings);
   void color(const rs2::video_frame &frame);
   void depth(const rs2::depth_frame &frame);
   void warn_once(bool &warned, std::string_view message);

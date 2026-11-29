@@ -67,9 +67,9 @@ void Worker::run() {
       const auto detected = std::chrono::steady_clock::now();
       const auto poses = poses_in_3d(frames, detections, calibration);
       const auto deprojected = std::chrono::steady_clock::now();
-      const LoopTimings timings{frames_ready - wait_start,
-                                detected - frames_ready, deprojected - detected,
-                                log_time, frame_age(color)};
+      const CamNodeTimings timings{
+          frames_ready - wait_start, detected - frames_ready,
+          deprojected - detected, log_time, frame_age(color)};
       logger_.frame(frames, detections, poses, timings);
       log_time = std::chrono::steady_clock::now() - deprojected;
       retry_count = 0; // Reset retry count on successful detection

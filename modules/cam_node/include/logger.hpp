@@ -13,7 +13,7 @@
 #include <vector>
 
 /// Durations of one Worker loop iteration.
-struct LoopTimings {
+struct CamNodeTimings {
   std::chrono::steady_clock::duration wait;      // Waiting for the frameset.
   std::chrono::steady_clock::duration detect;    // Engine inference.
   std::chrono::steady_clock::duration deproject; // 3D keypoints from depth.
@@ -62,7 +62,7 @@ public:
   /// Logs a frameset with its detections, their 3D poses and timings.
   void frame(const Frames &frames, const std::vector<Detection2D> &detections,
              const std::vector<geometry::Detection3D> &poses,
-             const LoopTimings &timings);
+             const CamNodeTimings &timings);
 
 private:
   void write(LogLevel level, std::string_view message) const;
