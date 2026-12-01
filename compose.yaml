@@ -1,4 +1,4 @@
-# All containers of one host: both cameras, rerun and manager.
+# All containers of one host: the cameras, rerun and manager.
 #   cp .env.example .env
 #   docker compose up -d --build
 # - Camera and engine values come from .env. cam_node reads them as env vars.
@@ -27,6 +27,13 @@ services:
     container_name: cam-node-233522074709
     environment:
       CAMERA_SERIAL: "233522074709"
+      CAMERA_ENABLED: "true"
+
+  cam-node-141722074614:
+    <<: *cam-node
+    container_name: cam-node-141722074614
+    environment:
+      CAMERA_SERIAL: "141722074614"
       CAMERA_ENABLED: "true"
 
   # Settings in modules/rerun/compose.yaml.
