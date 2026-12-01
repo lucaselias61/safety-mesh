@@ -2,13 +2,13 @@
 # with build.target. BuildKit builds only the stages it needs.
 # - build-base: compilers and RealSense from source. Shared by both backends.
 # - build-cpu, build-gpu: cam_node with or without TensorRT.
-# - test-src, test, test-runner: unit and live tests. Not part of any image.
+# - test-base, test, test-runner: unit and live tests. Not part of any image.
 # - runtime-base: runtime libraries. Shared by both backends.
-# - cpu, gpu: final images. gpu adds the CUDA and TensorRT runtime.
+# - runtime-cpu, runtime-gpu: final images. runtime-gpu adds the CUDA and TensorRT runtime.
 # - The GPU driver comes from the host through the NVIDIA Container Toolkit.
 
 # CUDA and TensorRT from NVIDIA's APT repository. Keep the pair compatible.
-# Declared here so build-gpu and gpu share one value.
+# Declared here so build-gpu and runtime-gpu share one value.
 ARG CUDA_VERSION=13.2
 ARG TENSORRT_VERSION=10.16.1.11-1+cuda13.2
 ARG CUDA_KEYRING_URL=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
@@ -126,7 +126,7 @@ RUN --mount=type=cache,id=cam-node-build-gpu,target=/src/cam_node/build,sharing=
 # Sources for the test stages. Not part of any image.
 # - Built on build-base, not build-cpu: no Rerun, so Arrow is not compiled.
 # - Live tests are compiled too, as a compile check. Only test-runner runs them.
-FROM build-base AS test-src
+FROM build-base AS test-base
 
 COPY CMakeLists.txt ./
 COPY include/ ./include/
@@ -141,7 +141,7 @@ ARG BUILD_JOBS=2
 # Run with scripts/test.sh. docker compose build never builds this stage.
 # - Builds every target, so cam_node gets a compile check too.
 # - Unchanged inputs skip the step as CACHED, which means it passed before.
-FROM test-src AS test
+FROM test-base AS test
 
 RUN --mount=type=cache,id=cam-node-build-test,target=/src/cam_node/build,sharing=locked \
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTENSORRT=OFF \
@@ -154,7 +154,7 @@ RUN --mount=type=cache,id=cam-node-build-test,target=/src/cam_node/build,sharing
 # - The build stays in the image, unlike the test stage's cache mount.
 # - Each compose service picks its tests with a ctest label filter.
 # - The default runs unit tests only, so it is safe without a camera.
-FROM test-src AS test-runner
+FROM test-base AS test-runner
 
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTENSORRT=OFF \
         -DCAM_NODE_RERUN=OFF -DCAM_NODE_BUILD_TESTS=ON -DCAM_NODE_LIVE_TESTS=ON \
@@ -182,7 +182,7 @@ CMD ["run"]
 
 
 # Final CPU image. INFERENCE=cpu in compose.inference.yaml.
-FROM runtime-base AS cpu
+FROM runtime-base AS runtime-cpu
 
 # RealSense libraries, cam_node and the udev rules.
 COPY --from=build-cpu /usr/local/lib/ /usr/local/lib/
@@ -191,7 +191,7 @@ RUN ldconfig
 
 
 # Final GPU image. INFERENCE=gpu in compose.inference.yaml.
-FROM runtime-base AS gpu
+FROM runtime-base AS runtime-gpu
 
 ARG CUDA_VERSION
 ARG TENSORRT_VERSION

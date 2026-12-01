@@ -6,7 +6,7 @@
 !src/
 !src/**
 !scripts/ubuntu-24.04-packages.txt
-# test-src stage only
+# test-base stage only
 !tests/
 !tests/**
 tests/**/__pycache__

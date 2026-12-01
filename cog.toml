@@ -20,10 +20,12 @@ cog verify --file "$1"
 
 # Package hooks run in their package directory before the release commit.
 # Each package keeps its version in include/version.hpp.
+# cam_node also tags its images <version>-cpu and <version>-gpu in the compose files.
 [monorepo.packages.cam_node]
 path = "modules/cam_node"
 pre_bump_hooks = [
   '''perl -pi -e 's/^(#define CAM_NODE_VERSION ")[^"]*"/${1}{{version}}"/' include/version.hpp''',
+  '''perl -pi -e 's/(safety-mesh-cam-node:)[0-9][^\s-]*(-(cpu|gpu))/${1}{{version}}${2}/' compose*.yaml''',
 ]
 
 [monorepo.packages.manager]

@@ -12,10 +12,10 @@ name: cam-calibrate-${CAMERA_SERIAL}
 services:
   calibrate:
     # Same image as compose.yaml with INFERENCE=cpu. Calibration needs no GPU.
-    image: safety-mesh-cam-node:dev-cpu
+    image: safety-mesh-cam-node:0.5.0-cpu
     build:
       context: .
-      target: cpu
+      target: runtime-cpu
       additional_contexts:
         rerun: ../rerun
       args:

@@ -30,10 +30,10 @@ camera passthrough are not covered by this configuration. Use `sudo docker compo
 if your account cannot access Docker.
 
 The image is built on `ubuntu:24.04` from one multi-stage `Dockerfile`. Each compose
-file picks its final stage with `build.target`: `cpu` or `gpu`. BuildKit builds only
+file picks its final stage with `build.target`: `runtime-cpu` or `runtime-gpu`. BuildKit builds only
 the stages that target needs. The final image holds only runtime libraries: OpenCV,
 RealSense and the compiled camera node, plus TensorRT 10.16.1 and the CUDA 13.2
-runtime from NVIDIA's APT repository in `gpu`. Compilers and headers stay in the
+runtime from NVIDIA's APT repository in `runtime-gpu`. Compilers and headers stay in the
 build stages. `INFERENCE=cpu` never touches NVIDIA's repository. The versions are the
 `CUDA_VERSION` and `TENSORRT_VERSION` arguments at the top of the `Dockerfile`.
 Host CUDA/TensorRT packages are not required. The host NVIDIA driver must support
