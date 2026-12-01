@@ -1,0 +1,74 @@
+# One-off cam_node commands. Run with `run --rm`, never `up`.
+#   docker compose -f compose.tools.yaml run --rm cli list
+#   docker compose -f compose.tools.yaml run --rm cli streams --serial <serial>
+#   docker compose -f compose.tools.yaml run --rm calibrate [options]
+# - Profile tools: `up` starts nothing. `run` starts the named service anyway.
+# - No restart policy, so a failed command is not run again.
+# - Stop the cam-node containers first. A camera opens only once.
+# All cameras: scripts/calibrate-all.sh.
+name: cam-node-tools
+
+services:
+  # Any cam_node command. Arguments after get passed through.
+  cli:
+    profiles: [tools]
+    image: safety-mesh-cam-node:0.5.0-cpu
+    build:
+      context: .
+      target: runtime-cpu
+      additional_contexts:
+        rerun: ../rerun
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+        RERUN: ${RERUN:-ON}
+    init: true
+    # Same USB access as compose.inference.yaml.
+    device_cgroup_rules:
+      - 'c 189:* rwm'
+    volumes:
+      - type: bind
+        source: /dev/bus/usb
+        target: /dev/bus/usb
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/charuco.json
+        target: /opt/cam_node/charuco.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/calibrate.json
+        target: /opt/cam_node/calibrate.json
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["/opt/cam_node/bin/cam_node"]
+
+  # Calibration for CAMERA_SERIAL, from the shell or .env.
+  # - Writes ${CALIBRATION_DIR}/<CAMERA_SERIAL>.json, replacing an older file.
+  # - Options after the service name are appended, e.g. --frames 60 --timeout 60.
+  # - An empty CAMERA_SERIAL is rejected by calibrate. Not checked here, since
+  #   Compose reads the whole file, and cli needs no serial.
+  calibrate:
+    # Image, USB access and config mounts from cli. Volumes add to cli's.
+    extends: cli
+    entrypoint:
+      - /opt/cam_node/bin/cam_node
+      - calibrate
+      - --serial
+      - ${CAMERA_SERIAL:-}
+      - --board
+      - /opt/cam_node/charuco.json
+      - --thresholds
+      - /opt/cam_node/calibrate.json
+      - --out
+      - /opt/cam_node/calibration/${CAMERA_SERIAL:-}.json
+    volumes:
+      # Same host: CALIBRATION_DIR=../manager/config/cameras, where the
+      # manager loads them. Files are owned by root on the host.
+      - type: bind
+        source: ${CALIBRATION_DIR:-./calibration}
+        target: /opt/cam_node/calibration
+        bind:
+          create_host_path: true

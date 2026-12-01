@@ -6,5 +6,5 @@ camera.json
 models/.engines/
 __pycache__/
 
-# Pose files from compose.calibrate.yaml.
+# Pose files from the calibrate service.
 calibration/

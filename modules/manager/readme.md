@@ -82,7 +82,7 @@ retry every poll.
     rows, meters.
   - Two files with the same `id` stop the start.
 - `cameras/<serial>.json`: camera poses written by `cam_node calibrate --out`
-  (or cam_node's `compose.calibrate.yaml`). An invalid file stops the start.
+  (or the calibrate service in cam_node's `compose.tools.yaml`). An invalid file stops the start.
 - A missing folder means no robots or no cameras.
 - `ADS_LOCAL_NET_ID` is this machine's AMS Net ID. It must match the static
   route on the PLC.

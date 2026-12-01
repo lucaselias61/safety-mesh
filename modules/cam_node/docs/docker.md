@@ -87,8 +87,7 @@ An exported `CAMERA_SERIAL` wins over `.env`. Other settings come from `.env`
 only. If you do not know the serial, build the image and list cameras:
 
 ```sh
-CAMERA_SERIAL=discovery docker compose build
-CAMERA_SERIAL=discovery docker compose run --rm cam-node list
+docker compose -f compose.tools.yaml run --rm --build cli list
 ```
 
 Then set the discovered serial as shown above.
@@ -124,8 +123,8 @@ assume `CAMERA_SERIAL` is exported as shown above. An older `.env` must drop its
 `COMPOSE_FILE` line, the files it names are gone.
 
 Set `COLOR_*` and `DEPTH_*` to profiles the camera supports. To inspect them,
-use the CLI through Compose, e.g. `docker compose run --rm cam-node streams`.
-Arguments after the service name replace the default `run` command.
+use the [one-off commands](#one-off-commands), e.g.
+`docker compose -f compose.tools.yaml run --rm cli streams --serial <serial>`.
 
 ## Model and engine storage
 
@@ -167,20 +166,41 @@ sudo udevadm control --reload-rules
 Unplug and reconnect the camera, then restart the service. Host udev rules cannot
 be installed by an ordinary Dockerfile build.
 
-## Calibrate camera poses
+## One-off commands
 
-`compose.calibrate.yaml` runs [calibrate](usage.md#calibrate-the-camera-pose)
-for `CAMERA_SERIAL` and writes `<serial>.json` to `CALIBRATION_DIR` (default
-`./calibration`). With the manager on the same host, set
-`CALIBRATION_DIR=../manager/config/cameras` so it loads them directly.
+`compose.tools.yaml` runs cam_node commands once, in the same image as
+`INFERENCE=cpu`, with USB access and the `config/` files mounted.
 
 ```sh
-docker compose -f compose.calibrate.yaml run --rm calibrate   # CAMERA_SERIAL from .env
-CAMERA_SERIAL=233322245 docker compose -f compose.calibrate.yaml run --rm calibrate --frames 60
+docker compose -f compose.tools.yaml run --rm cli list
+docker compose -f compose.tools.yaml run --rm cli streams --serial 233322245
+docker compose -f compose.tools.yaml run --rm cli --help
+```
+
+- `cli` passes everything after the service name to `cam_node`, so every
+  command and option works as on the host.
+- Its services are in the `tools` profile, so `docker compose -f
+  compose.tools.yaml up` starts nothing. Always use `run --rm`.
+- Stop the cam-node containers first. A camera opens only once.
+- Add `--build` after `run` to rebuild the image after code changes.
+
+## Calibrate camera poses
+
+The `calibrate` service in `compose.tools.yaml` runs
+[calibrate](usage.md#calibrate-the-camera-pose) for `CAMERA_SERIAL` and writes
+`<serial>.json` to `CALIBRATION_DIR` (default `./calibration`). With the manager
+on the same host, set `CALIBRATION_DIR=../manager/config/cameras` so it loads
+them directly.
+
+```sh
+docker compose -f compose.tools.yaml run --rm calibrate   # CAMERA_SERIAL from .env
+CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate --frames 60
 ./scripts/calibrate-all.sh   # every connected camera
 ```
 
 - Stop the cam-node containers first. A camera opens only once.
+- Reads the board from `config/charuco.json` and the thresholds from
+  `config/calibrate.json`. Edits apply on the next run, with no rebuild.
 - Keep the board still until every camera is done, so all share one world frame.
 - A camera that fails keeps its older file. `calibrate-all.sh` lists failed
   serials and exits non-zero.
