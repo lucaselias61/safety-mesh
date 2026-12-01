@@ -32,14 +32,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ./config/charuco.json
-        target: /opt/cam_node/charuco.json
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./config/calibrate.json
-        target: /opt/cam_node/calibrate.json
+        source: ./config
+        target: /opt/cam_node/config
         read_only: true
         bind:
           create_host_path: false
@@ -59,9 +53,9 @@ services:
       - --serial
       - ${CAMERA_SERIAL:-}
       - --board
-      - /opt/cam_node/charuco.json
+      - /opt/cam_node/config/charuco/board.json
       - --thresholds
-      - /opt/cam_node/calibrate.json
+      - /opt/cam_node/config/charuco/thresholds.json
       - --out
       - /opt/cam_node/calibration/${CAMERA_SERIAL:-}.json
     volumes:

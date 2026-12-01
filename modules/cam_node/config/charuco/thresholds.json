@@ -1,0 +1,6 @@
+{
+  "min_corner_share_per_frame": 0.75,
+  "min_frame_share_per_corner": 0.9,
+  "min_corners_share_to_solve": 0.9,
+  "max_corner_shift_px": 1.0
+}

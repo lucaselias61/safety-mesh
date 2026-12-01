@@ -41,9 +41,10 @@ Finds where the camera sits in the world frame from the ChArUco board in view.
 The board file is described in [configuration](configuration.md#charuco-board).
 
 ```sh
-./bin/cam_node calibrate --serial 233322245 --board config/charuco.json
-./bin/cam_node calibrate --serial 233322245 --board config/charuco.json --frames 60 --timeout 60
-./bin/cam_node calibrate --serial 233322245 --board config/charuco.json --out calibration/233322245.json
+./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json
+./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --frames 60 --timeout 60
+./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --out calibration/233322245.json
+./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --thresholds config/charuco/thresholds.json
 ```
 
 - Streams only color, at the camera's highest resolution in RGB8 or BGR8, at
@@ -53,9 +54,12 @@ The board file is described in [configuration](configuration.md#charuco-board).
   averaged. Frames that show too little of the board are skipped.
 - `--timeout` (default 30 s) stops with an error if not enough frames show the
   board in time.
+- `--thresholds` reads the limits below from a file, see
+  [configuration](configuration.md#calibration-thresholds). Without it, the
+  built-in defaults apply.
 - Keep the camera and board still while it runs. It stops with an error if a
-  frame's board corners are more than 1 px (RMS) from their mean over the
-  earlier frames.
+  frame's board corners are more than `max_corner_shift_px` (default 1 px RMS)
+  from their mean over the earlier frames.
 
 It prints the result, for example:
 
@@ -98,11 +102,12 @@ above 1 px usually means the board file does not match the printed board or the
 board moved. The result is printed only, not saved.
 
 In Docker, stop the service first, since a camera can be opened only once.
-Compose mounts `config/charuco.json` at `/opt/cam_node/charuco.json`:
+The `calibrate` service in `compose.tools.yaml` passes the board, thresholds
+and output paths, see [Docker](docker.md#calibrate-camera-poses):
 
 ```sh
 docker compose down
-docker compose run --rm cam-node calibrate --board /opt/cam_node/charuco.json
+CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate
 ```
 
 ## Record depth and color

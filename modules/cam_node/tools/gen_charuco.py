@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes a printable ChArUco board PDF from config/charuco.json.
+"""Makes a printable ChArUco board PDF from config/charuco/board.json.
 
     pip install "opencv-python>=4.7"
     python3 tools/gen_charuco.py 500                   # board diagonal in mm
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import cv2
 
-DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "charuco.json"
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "charuco" / "board.json"
 PT_PER_MM = 72 / 25.4
 LABEL_MM = 3
 
@@ -26,7 +26,7 @@ LABEL_MM = 3
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("diagonal_mm", type=float, help="board diagonal in mm, corner to corner of the squares")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="board config (default config/charuco.json)")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="board config (default config/charuco/board.json)")
     parser.add_argument("--out", type=Path, default=Path("charuco.pdf"), help="PDF path (default charuco.pdf)")
     parser.add_argument("--margin-mm", type=float, default=10, help="white border around the board (default 10)")
     parser.add_argument("--update-config", action="store_true", help="write the new square and marker sizes to --config")

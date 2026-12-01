@@ -39,9 +39,12 @@ template <typename Error, typename Call> bool throws(Call call) {
 // Placeholder values in it change when the real board is printed, so the
 // tests only check that it loads.
 const std::string config_board_path =
-    std::string(CAM_NODE_CONFIG_DIR) + "/charuco.json";
+    std::string(CAM_NODE_CONFIG_DIR) + "/charuco/board.json";
 
-// Test board, independent of config/charuco.json.
+const std::string config_thresholds_path =
+    std::string(CAM_NODE_CONFIG_DIR) + "/charuco/thresholds.json";
+
+// Test board, independent of config/charuco/board.json.
 const char *const test_board_json =
     R"({"rows": 7, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.03, "dictionary": "DICT_5X5_100"})";
 // Same dictionary as test_board_json, for rendering.
@@ -111,7 +114,7 @@ void test_load_board() {
   CHECK(board.dictionary == "DICT_5X5_100");
 
   CHECK(throws<std::runtime_error>(
-      [] { world_pose::load_board("/nonexistent/charuco.json"); }));
+      [] { world_pose::load_board("/nonexistent/board.json"); }));
 
   const std::string path = temp_path("world_pose_test_invalid.json");
   const char *invalid[] = {
@@ -125,6 +128,45 @@ void test_load_board() {
   for (const char *json : invalid) {
     write_board(path, json);
     CHECK(throws<std::runtime_error>([&] { world_pose::load_board(path); }));
+  }
+}
+
+void test_load_thresholds() {
+  // The repository file holds the built-in defaults.
+  const auto config = world_pose::load_thresholds(config_thresholds_path);
+  const world_pose::Thresholds defaults;
+  CHECK(config.min_corner_share_per_frame ==
+        defaults.min_corner_share_per_frame);
+  CHECK(config.min_frame_share_per_corner ==
+        defaults.min_frame_share_per_corner);
+  CHECK(config.min_corners_share_to_solve ==
+        defaults.min_corners_share_to_solve);
+  CHECK(config.max_corner_shift_px == defaults.max_corner_shift_px);
+
+  // Missing fields keep their defaults.
+  const std::string path = temp_path("world_pose_test_thresholds.json");
+  write_board(path, R"({"max_corner_shift_px": 2.5})");
+  const auto partial = world_pose::load_thresholds(path);
+  CHECK(partial.max_corner_shift_px == 2.5);
+  CHECK(partial.min_corner_share_per_frame ==
+        defaults.min_corner_share_per_frame);
+
+  CHECK(throws<std::runtime_error>(
+      [] { world_pose::load_thresholds("/nonexistent/thresholds.json"); }));
+
+  const char *invalid[] = {
+      "not json",
+      "[]",
+      R"({"max_corner_shift": 1.0})",
+      R"({"max_corner_shift_px": "1.0"})",
+      R"({"max_corner_shift_px": 0})",
+      R"({"min_corner_share_per_frame": 0})",
+      R"({"min_frame_share_per_corner": 1.5})",
+  };
+  for (const char *json : invalid) {
+    write_board(path, json);
+    CHECK(
+        throws<std::runtime_error>([&] { world_pose::load_thresholds(path); }));
   }
 }
 
@@ -278,6 +320,7 @@ void test_save_result() {
 
 int main() {
   test_load_board();
+  test_load_thresholds();
   test_setup_and_frames();
   test_known_pose();
   test_motion();

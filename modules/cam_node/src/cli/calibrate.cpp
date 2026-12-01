@@ -23,6 +23,7 @@ namespace {
 struct Options {
   std::string serial;
   std::string board;
+  std::string thresholds; // Empty: defaults.
   int frames = 30;
   int timeout_s = 30;
   std::string out; // Empty: print only.
@@ -79,6 +80,9 @@ StreamConfig highest_resolution_color(const Camera &camera) {
 /// estimate fails.
 world_pose::Result calibrate(const Options &options) {
   const auto board = world_pose::load_board(options.board);
+  const auto thresholds = options.thresholds.empty()
+                              ? world_pose::Thresholds{}
+                              : world_pose::load_thresholds(options.thresholds);
   const auto camera = require_camera(options.serial);
   const auto color_config = highest_resolution_color(camera);
   Pipeline pipeline(camera, PipelineProfile::from_streams(camera.get_device(),
@@ -107,9 +111,11 @@ world_pose::Result calibrate(const Options &options) {
       if (!color)
         continue;
       if (!estimator)
-        estimator.emplace(board, color.get_profile()
-                                     .as<rs2::video_stream_profile>()
-                                     .get_intrinsics());
+        estimator.emplace(board,
+                          color.get_profile()
+                              .as<rs2::video_stream_profile>()
+                              .get_intrinsics(),
+                          thresholds);
       if (!estimator->add(color_image(color)))
         ++skipped;
       fmt::print("\rFrames used {}/{}, skipped {}", estimator->frames(),
@@ -162,6 +168,10 @@ void calibrate_cmd(CLI::App &app) {
   command
       ->add_option("--board", options->board, "Path to the ChArUco board file")
       ->required()
+      ->check(CLI::ExistingFile);
+  command
+      ->add_option("--thresholds", options->thresholds,
+                   "Path to the thresholds file. Default: built-in values")
       ->check(CLI::ExistingFile);
   command
       ->add_option("--frames", options->frames,

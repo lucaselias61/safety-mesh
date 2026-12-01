@@ -199,8 +199,8 @@ CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate 
 ```
 
 - Stop the cam-node containers first. A camera opens only once.
-- Reads the board from `config/charuco.json` and the thresholds from
-  `config/calibrate.json`. Edits apply on the next run, with no rebuild.
+- Reads the board from `config/charuco/board.json` and the thresholds from
+  `config/charuco/thresholds.json`. Edits apply on the next run, with no rebuild.
 - Keep the board still until every camera is done, so all share one world frame.
 - A camera that fails keeps its older file. `calibrate-all.sh` lists failed
   serials and exits non-zero.

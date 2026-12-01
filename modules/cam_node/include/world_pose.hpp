@@ -47,6 +47,11 @@ struct Thresholds {
   double max_corner_shift_px = 1.0;
 };
 
+/// @brief Loads thresholds from JSON. File is optional.
+/// @throws std::runtime_error if the file cannot be read, is invalid or has an
+/// unknown field.
+Thresholds load_thresholds(const std::string &path);
+
 struct Result {
   /// 4x4, meters. Maps a point in the color camera frame to the world frame.
   cv::Matx44d camera_to_world;

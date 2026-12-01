@@ -35,7 +35,7 @@ See [inference](inference.md) for model and backend requirements.
 
 ## ChArUco board
 
-[`charuco.json`](../config/charuco.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.
+[`charuco/board.json`](../config/charuco/board.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.
 
 | Field | Meaning |
 | --- | --- |
@@ -50,6 +50,19 @@ See [inference](inference.md) for model and backend requirements.
 - The values in the repository are placeholders until the real board is printed.
 
 The board frame is the world frame: origin at the board's top-left corner, X along the columns, Y along the rows, Z into the board.
+
+## Calibration thresholds
+
+[`charuco/thresholds.json`](../config/charuco/thresholds.json) sets how strict the `calibrate` command is. It is separate from the board file, so one board works with any tuning. Every field is optional and keeps its built-in default when missing. Without `--thresholds`, all defaults apply. An unknown field is an error, so a typo does not silently keep a default.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `min_corner_share_per_frame` | `0.75` | Share of the board's corners a frame must show to be used. In (0, 1]. |
+| `min_frame_share_per_corner` | `0.9` | Share of the used frames a corner must be seen in to count. In (0, 1]. |
+| `min_corners_share_to_solve` | `0.9` | Share of the board's corners that must count to solve the pose. In (0, 1]. |
+| `max_corner_shift_px` | `1.0` | RMS pixels a frame's corners may be from their mean over earlier frames. More stops calibration, since the camera or board moved. Positive. |
+
+The repository file holds the defaults.
 
 ## Logging
 

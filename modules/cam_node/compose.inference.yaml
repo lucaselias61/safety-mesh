@@ -45,10 +45,11 @@ services:
         target: /models
         bind:
           create_host_path: false
-      # ChArUco board shared by all cameras, for the calibrate command.
+      # Shared config files (ChArUco board, calibration thresholds), for the
+      # calibrate command. The whole folder, so new files need no new mount.
       - type: bind
-        source: ./config/charuco.json
-        target: /opt/cam_node/charuco.json
+        source: ./config
+        target: /opt/cam_node/config
         read_only: true
         bind:
           create_host_path: false
