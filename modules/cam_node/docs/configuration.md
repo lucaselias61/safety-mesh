@@ -53,7 +53,7 @@ The board frame is the world frame: origin at the board's top-left corner, X alo
 ## Logging
 
 `LOG_LEVEL` sets the text log verbosity: `debug`, `info` (default), `warn`
-or `error`. Messages below it are dropped. Detections are logged at `info`,
+or `error`. Messages below it are dropped. Detections are logged at `debug`,
 missing frames at `warn` and errors at `error`; `debug` and `info` go to
 stdout, `warn` and `error` to stderr. An invalid value prints a warning and
 uses `info`. It applies to the `run` worker loop and viewer messages; other

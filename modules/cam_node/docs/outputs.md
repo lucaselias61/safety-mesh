@@ -2,7 +2,7 @@
 
 ## Current output
 
-`run` prints enabled stream information, then each detected person's confidence and bounding box:
+`run` prints enabled stream information. With `LOG_LEVEL=debug`, it also prints each detected person's confidence and bounding box:
 
 ```text
 Detected object with confidence: 0.87

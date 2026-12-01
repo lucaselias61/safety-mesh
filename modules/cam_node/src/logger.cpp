@@ -105,7 +105,7 @@ void Logger::frame(
   if (viewer_)
     viewer_->frame(frames, detections, poses, timings);
 #endif
-  if (!enabled(LogLevel::info))
+  if (!enabled(LogLevel::debug))
     return;
   for (const auto &detection : detections) {
     const auto &box = detection.bbox.rect;
