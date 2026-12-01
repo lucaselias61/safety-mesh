@@ -124,7 +124,7 @@ python3 tools/rec_stream.py --out take1.db3 --serial 233322245
 - `.db3` is rosbag2. The PyPI wheels are built with rosbag2 and record only
   to `.db3`. `.bag` (rosbag1) is for SDK builds without rosbag2.
 - `--env` (default `modules/cam_node/.env`) gives the stream settings `run`
-  uses: `WIDTH`, `HEIGHT`, `FPS`, `COLOR_*` and `DEPTH_*`. Without the file,
+  uses: `COLOR_*` and `DEPTH_*`. Without the file,
   depth Z16 and color RGB8 at 640x480 and 15 fps are recorded.
 - The camera is `--serial`, else `CAMERA_SERIAL` in `--env`, else the only
   connected camera.

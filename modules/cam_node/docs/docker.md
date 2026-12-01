@@ -123,7 +123,7 @@ Relative paths resolve from the compose files' directory. All commands below
 assume `CAMERA_SERIAL` is exported as shown above. An older `.env` must drop its
 `COMPOSE_FILE` line, the files it names are gone.
 
-Set `WIDTH`, `HEIGHT` and `FPS` to a profile the camera supports. To inspect them,
+Set `COLOR_*` and `DEPTH_*` to profiles the camera supports. To inspect them,
 use the CLI through Compose, e.g. `docker compose run --rm cam-node streams`.
 Arguments after the service name replace the default `run` command.
 
@@ -247,7 +247,7 @@ behind, so it suits development and CI.
 ### Live tests
 
 `cam_pipeline_test` checks every connected camera, one after another, with the
-stream settings from `.env` (`WIDTH`, `HEIGHT`, `FPS`, `COLOR_*`, `DEPTH_*`). The
+stream settings from `.env` (`COLOR_*`, `DEPTH_*`). The
 service gets the same USB access as `cam-node`. Stop the `cam-node` service first,
 since a camera can be opened only once:
 

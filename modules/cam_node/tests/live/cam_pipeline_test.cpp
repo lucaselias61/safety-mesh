@@ -1,7 +1,7 @@
 // Live test of the camera pipeline cam_node runs, for every connected camera.
 // Uses cam_node's own config loading, Pipeline and frame timing.
-// - Streams from the env vars cam_node run reads (WIDTH, HEIGHT, FPS,
-//   COLOR_*, DEPTH_*), the same for every camera. See .env.example.
+// - Streams from the env vars cam_node run reads (COLOR_*, DEPTH_*), the
+//   same for every camera. See .env.example.
 // Cameras are tested one after another. Steps print PASS or FAIL with the
 // serial. A failed step that later steps depend on ends that camera's test.
 // Exit code 1 if any step failed or no camera is connected.

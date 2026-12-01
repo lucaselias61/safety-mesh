@@ -14,7 +14,8 @@ as unset. A missing or invalid one stops `run` with its name.
 | `CAMERA_SERIAL` | Optional. Camera serial. Empty: the only connected camera. |
 | `CAMERA_ENABLED` | `true` or `false`. `false` exits without opening the camera. |
 | `COLOR_FORMAT`, `DEPTH_FORMAT` | SDK format name, such as `RGB8` or `Z16`. Color and depth always both stream. |
-| `WIDTH`, `HEIGHT`, `FPS` | Positive integers. Color and depth always share them. |
+| `COLOR_WIDTH`, `COLOR_HEIGHT`, `COLOR_FPS` | Positive integers. Color stream size and rate. |
+| `DEPTH_WIDTH`, `DEPTH_HEIGHT`, `DEPTH_FPS` | Positive integers. Depth stream size and rate. Keep the FPS equal to color's. |
 
 Detection needs color in `RGB8` or `BGR8`. Use profiles reported by the
 [streams command](usage.md#list-stream-profiles).

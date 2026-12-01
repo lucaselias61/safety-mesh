@@ -131,15 +131,21 @@ filter_stream_profiles(const std::vector<StreamProfile> &profiles,
   return result;
 }
 
+namespace {
+
+/// One stream from <prefix>_WIDTH, _HEIGHT, _FPS and _FORMAT.
+StreamConfig stream_from_env(rs2_stream type, const std::string &prefix) {
+  return {rs2_stream_to_string(type), positive_int(prefix + "_WIDTH"),
+          positive_int(prefix + "_HEIGHT"), positive_int(prefix + "_FPS"),
+          required(prefix + "_FORMAT")};
+}
+
+} // namespace
+
 std::vector<StreamConfig> streams_from_env() {
-  const int width = positive_int("WIDTH");
-  const int height = positive_int("HEIGHT");
-  const int fps = positive_int("FPS");
   // Always both. 3D poses need depth and color. SDK names: "Color", "Depth".
-  return {{rs2_stream_to_string(RS2_STREAM_COLOR), width, height, fps,
-           required("COLOR_FORMAT")},
-          {rs2_stream_to_string(RS2_STREAM_DEPTH), width, height, fps,
-           required("DEPTH_FORMAT")}};
+  return {stream_from_env(RS2_STREAM_COLOR, "COLOR"),
+          stream_from_env(RS2_STREAM_DEPTH, "DEPTH")};
 }
 
 CameraConfig camera_config_from_env() {

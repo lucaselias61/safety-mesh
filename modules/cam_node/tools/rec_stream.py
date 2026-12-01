@@ -34,8 +34,8 @@ DEFAULT_SUFFIX = RERUN_SUFFIX
 DEFAULT_ENV = Path(__file__).resolve().parent.parent / ".env"
 # Same as .env.example.
 DEFAULT_SETTINGS = {
-    "COLOR_FORMAT": "RGB8", "DEPTH_FORMAT": "Z16",
-    "WIDTH": "640", "HEIGHT": "480", "FPS": "15",
+    "COLOR_FORMAT": "RGB8", "COLOR_WIDTH": "640", "COLOR_HEIGHT": "480", "COLOR_FPS": "15",
+    "DEPTH_FORMAT": "Z16", "DEPTH_WIDTH": "640", "DEPTH_HEIGHT": "480", "DEPTH_FPS": "15",
 }
 STREAM_TYPES = {"color": rs.stream.color, "depth": rs.stream.depth}
 
@@ -88,9 +88,9 @@ def load_camera_config(path):
         prefix = name.upper()
         streams[name] = {
             "format": env[f"{prefix}_FORMAT"],
-            "width": int(env["WIDTH"]),
-            "height": int(env["HEIGHT"]),
-            "fps": int(env["FPS"]),
+            "width": int(env[f"{prefix}_WIDTH"]),
+            "height": int(env[f"{prefix}_HEIGHT"]),
+            "fps": int(env[f"{prefix}_FPS"]),
         }
     return {"serial": env.get("CAMERA_SERIAL", ""), "streams": streams}
 
