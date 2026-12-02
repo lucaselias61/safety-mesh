@@ -10,5 +10,6 @@ To get started, follow setup, usage and configuration.
 - [GPU setup](gpu-setup.md): CUDA and TensorRT installation.
 - [Inference](inference.md): CPU and GPU backends, model requirements.
 - [RealSense](realsense.md): devices, streams and formats.
-- [Outputs](outputs.md): current detections and planned messages.
+- [ChArUco board](charuco.md): sizing the calibration board for camera distance.
+- [Outputs](outputs.md): console output and the telegram to the manager.
 - [Troubleshooting](troubleshooting.md): common failures.
