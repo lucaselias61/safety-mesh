@@ -33,7 +33,7 @@ The container sends it on every start, for the cameras on this host listed in
 `.env`:
 
 ```sh
-RERUN_CAMERAS=233322245,233322246
+CAMERA_SERIALS=233322245,233322246
 ```
 
 Empty, the viewer picks its own layout. After changing the list, run

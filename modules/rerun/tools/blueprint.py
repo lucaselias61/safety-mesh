@@ -9,7 +9,7 @@
 safety_mesh app, so viewers that connect later get it too. --out saves it as
 a .rbl file instead, for `rerun layout.rbl`. Re-run when cameras change.
 
-The viewer container runs this on every start for RERUN_CAMERAS
+The viewer container runs this on every start for CAMERA_SERIALS
 (docker/entrypoint.sh). --wait lets it start before the viewer is up.
 
 Paths must match what cam_node logs (src/viewer_sink.cpp) under cams/<serial>.

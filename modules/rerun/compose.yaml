@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
     environment:
       # Camera serials for the viewer layout, comma separated. Empty: default layout.
-      RERUN_CAMERAS: ${RERUN_CAMERAS:-}
+      CAMERA_SERIALS: ${CAMERA_SERIALS:-}
       # The entrypoint sends the layout to this port.
       RERUN_PORT: ${RERUN_PORT:-9876}
     command:
