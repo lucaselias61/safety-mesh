@@ -8,6 +8,13 @@ target_compile_definitions(cam_node_world_pose_test PRIVATE
     CAM_NODE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../config")
 add_test(NAME cam_node_world_pose COMMAND cam_node_world_pose_test)
 
+# Reads the presets in config/presets.
+add_executable(cam_node_preset_test preset_test.cpp)
+target_link_libraries(cam_node_preset_test PRIVATE cam_node_core)
+target_compile_definitions(cam_node_preset_test PRIVATE
+    CAM_NODE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../config")
+add_test(NAME cam_node_preset COMMAND cam_node_preset_test)
+
 # Makes its own depth frames with a librealsense software device.
 add_executable(cam_node_geometry_test geometry_test.cpp)
 target_link_libraries(cam_node_geometry_test PRIVATE cam_node_core)

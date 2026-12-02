@@ -7,6 +7,7 @@
 #endif
 #include "logger.hpp"
 #include "pipeline.hpp"
+#include "preset.hpp"
 #include "stream.hpp"
 #include "utils.hpp"
 #include "worker.hpp"
@@ -46,10 +47,13 @@ void run() {
     return;
   }
   const auto engine_config = engine_config_from_env(default_backend);
+  // Read before opening the camera, so a bad file fails early.
+  auto depth_preset = preset::read(preset::DEPTH_PRESET_PATH);
   const auto camera = select_camera(camera_config.serial);
   std::cout << "Starting camera " << camera.get_serial() << '\n';
-  const auto profile =
+  auto profile =
       PipelineProfile::from_streams(camera.get_device(), camera_config.streams);
+  profile.add_preset(std::move(depth_preset));
   std::unique_ptr<Engine> engine;
   if (engine_config.backend == "opencv_dnn") {
     engine = std::make_unique<OpenCVDnnEngine>(engine_config);

@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 
 class PipelineProfile {
 public:
@@ -23,13 +24,19 @@ public:
     profiles_[profile.id()].push_back(profile);
   }
 
+  // Preset JSON from preset::read(). Loaded on each Pipeline::start().
+  void add_preset(std::string json) { preset_ = std::move(json); }
+
   const std::map<int, std::vector<StreamProfile>> &get_profiles() const {
     return profiles_;
   }
+  // Empty if no preset was added.
+  const std::string &get_preset() const { return preset_; }
   std::string to_string() const;
 
 private:
   std::map<int, std::vector<StreamProfile>> profiles_;
+  std::string preset_;
 };
 
 /** \brief This class manages one camera's pipeline and configuration.

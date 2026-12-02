@@ -33,6 +33,17 @@ Detection needs color in `RGB8` or `BGR8`. Use profiles reported by the
 
 See [inference](inference.md) for model and backend requirements.
 
+## Depth preset
+
+[`presets/depth_high_accuracy_preset.json`](../config/presets/depth_high_accuracy_preset.json) sets the depth sensor's stereo matching. Same values as Intel's High Accuracy preset in librealsense 2.58.4.
+
+- `run` loads it from `/opt/cam_node/config/presets/depth_high_accuracy_preset.json` every time streaming starts. `calibrate` does not.
+- Same layout as a RealSense Viewer export. To tune, export from the Viewer and replace the file.
+- `//` and `/* */` comments are allowed.
+- Missing keys keep the camera's current values.
+- Needs advanced mode. If it is off, `run` turns it on and exits. The camera restarts and the next run loads the preset.
+- The camera then reports its visual preset as Custom. This is expected.
+
 ## ChArUco board
 
 [`charuco/board.json`](../config/charuco/board.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.

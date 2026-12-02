@@ -132,8 +132,7 @@ COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
 COPY tests/ ./tests/
-# Only the ChArUco files. Per-camera configs are not needed.
-COPY config/charuco/ ./config/charuco/
+COPY config/ ./config/
 ARG BUILD_JOBS=2
 
 

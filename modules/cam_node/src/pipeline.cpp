@@ -1,5 +1,6 @@
 #include "pipeline.hpp"
 #include "frames.hpp"
+#include "preset.hpp"
 
 #include <iostream>
 #include <librealsense2/rs.hpp>
@@ -88,6 +89,10 @@ void Pipeline::start() {
   if (!cam_.is_ready()) {
     throw std::runtime_error("Camera is disconnected or in recovery mode");
   }
+  // Before streaming, so the first frames use it.
+  const auto &json = pipeline_profile_.get_preset();
+  if (!json.empty())
+    preset::apply(cam_.get_device(), json);
 
   const auto active_profile = pipeline_.start(config_);
   try {
