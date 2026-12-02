@@ -8,11 +8,11 @@ our code; if neither works, check the AMS route and PLC configuration.
     pip install pyads
     python3 tools/ads_pose_probe.py [--robot config/robots/kuka_kr10_r1100.json]
 
-- PLC address and symbol from the robot file, local Net ID from
-  ADS_LOCAL_NET_ID. Flags override them.
+- PLC address and symbol from the robot file, the manager's AMS Net ID from
+  MANAGER_AMS_NET_ID. Flags override them.
 - --robot defaults to the only file in config/robots/.
-- Needs a static AMS route on the PLC for this machine (local Net ID + IP).
-- Linux/macOS only (pyads sets the local Net ID there).
+- Needs a static AMS route on the PLC for this machine (AMS Net ID + IP).
+- Linux/macOS only (pyads sets the AMS Net ID there).
 """
 
 import argparse
@@ -78,8 +78,8 @@ def main():
     parser.add_argument("--plc-ip", help="(default: plc.ip)")
     parser.add_argument("--plc-net-id", help="(default: plc.net_id)")
     parser.add_argument("--port", type=int, help="AMS port, 852 = PLC runtime 2 (default: plc.port)")
-    parser.add_argument("--local-net-id",
-                        help="AMS Net ID of this machine, must match the PLC route (default: ADS_LOCAL_NET_ID)")
+    parser.add_argument("--manager-ams-net-id",
+                        help="AMS Net ID of this machine, must match the PLC route (default: MANAGER_AMS_NET_ID)")
     parser.add_argument("--rate", type=float, default=10.0, help="polls per second (default 10)")
     parser.add_argument("--raw", action="store_true", help="also print the raw bytes")
     args = parser.parse_args()
@@ -89,14 +89,14 @@ def main():
     args.plc_ip = args.plc_ip or plc_config["ip"]
     args.plc_net_id = args.plc_net_id or plc_config["net_id"]
     args.port = args.port or plc_config["port"]
-    args.local_net_id = args.local_net_id or os.environ.get("ADS_LOCAL_NET_ID")
-    if not args.local_net_id:
-        raise SystemExit("Set ADS_LOCAL_NET_ID (see .env.example) or pass --local-net-id.")
+    args.manager_ams_net_id = args.manager_ams_net_id or os.environ.get("MANAGER_AMS_NET_ID")
+    if not args.manager_ams_net_id:
+        raise SystemExit("Set MANAGER_AMS_NET_ID (see .env.example) or pass --manager-ams-net-id.")
 
     pyads.open_port()
-    pyads.set_local_address(args.local_net_id)
+    pyads.set_local_address(args.manager_ams_net_id)
     print(f"Connecting to {args.plc_ip} ({args.plc_net_id}) port {args.port} "
-          f"as {args.local_net_id}, symbol {args.symbol}")
+          f"as {args.manager_ams_net_id}, symbol {args.symbol}")
 
     plc, size, previous = None, 0, None
     period = 1.0 / args.rate

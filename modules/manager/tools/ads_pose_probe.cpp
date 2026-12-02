@@ -2,10 +2,10 @@
 //
 //   ./bin/ads_pose_probe [--robot config/robots/kuka_kr10_r1100.json]
 //
-// - PLC address and symbol from the robot file, local Net ID from
-//   ADS_LOCAL_NET_ID. Flags override them.
+// - PLC address and symbol from the robot file, the manager's AMS Net ID from
+//   MANAGER_AMS_NET_ID. Flags override them.
 // - --robot defaults to the only file in config/robots/.
-// - Needs a static AMS route on the PLC for this machine (local Net ID + IP).
+// - Needs a static AMS route on the PLC for this machine (AMS Net ID + IP).
 
 #include "config.hpp"
 #include "robot_pose.hpp"
@@ -56,7 +56,7 @@ int main(int argc, char *argv[]) try {
   std::signal(SIGINT, handle_shutdown);
   std::signal(SIGTERM, handle_shutdown);
 
-  // Empty or 0: taken from the robot file and ADS_LOCAL_NET_ID.
+  // Empty or 0: taken from the robot file and MANAGER_AMS_NET_ID.
   comm::AdsConfig config{"", "", 0, ""};
   std::string robot_path;
   std::string symbol;
@@ -75,9 +75,9 @@ int main(int argc, char *argv[]) try {
                  "PLC AMS Net ID (default: plc.net_id)");
   app.add_option("--port", config.plc_port,
                  "AMS port, 852 = PLC runtime 2 (default: plc.port)");
-  app.add_option("--local-net-id", config.local_net_id,
+  app.add_option("--manager-ams-net-id", config.local_net_id,
                  "AMS Net ID of this machine, must match the PLC route "
-                 "(default: ADS_LOCAL_NET_ID)");
+                 "(default: MANAGER_AMS_NET_ID)");
   app.add_option("--rate", rate_hz, "Polls per second")
       ->check(CLI::Range(0.1, 1000.0))
       ->capture_default_str();
@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) try {
   if (config.plc_port == 0)
     config.plc_port = plc.at("port").get<std::uint16_t>();
   if (config.local_net_id.empty())
-    config.local_net_id = local_net_id();
+    config.local_net_id = manager_ams_net_id();
   config.timeout = std::chrono::milliseconds(timeout_ms);
 
   const auto period = std::chrono::duration_cast<std::chrono::nanoseconds>(

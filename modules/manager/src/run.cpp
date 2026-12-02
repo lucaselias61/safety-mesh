@@ -56,13 +56,13 @@ RobotState world_state(const RobotConfig &robot, const RobotPose &pose,
   return state;
 }
 
-void poll(RobotLink &link, const std::string &local_net_id,
+void poll(RobotLink &link, const std::string &manager_ams_net_id,
           const Options &options, Logger &logger) {
   const auto &robot = *link.robot;
   try {
     if (!link.client) {
       link.client.emplace(comm::AdsConfig{
-          robot.plc.ip, robot.plc.net_id, robot.plc.port, local_net_id,
+          robot.plc.ip, robot.plc.net_id, robot.plc.port, manager_ams_net_id,
           std::chrono::milliseconds(options.timeout_ms)});
       link.poller.emplace(*link.client, robot.plc.symbol,
                           std::chrono::milliseconds(options.stale_ms));
@@ -88,7 +88,7 @@ void poll(RobotLink &link, const std::string &local_net_id,
 void run(const Options &options) {
   Logger logger = Logger::from_env();
   const ManagerConfig config = load_manager_config(options.config_dir);
-  const std::string net_id = local_net_id();
+  const std::string ams_net_id = manager_ams_net_id();
   logger.cameras(config.cameras);
 
   // Built once and never resized: each poller refers to its link's client.
@@ -107,7 +107,7 @@ void run(const Options &options) {
   auto next = std::chrono::steady_clock::now();
   while (!shutdown_requested) {
     for (auto &link : links)
-      poll(link, net_id, options, logger);
+      poll(link, ams_net_id, options, logger);
     next += period;
     // Don't try to catch up after a slow reconnect.
     next = std::max(next, std::chrono::steady_clock::now());

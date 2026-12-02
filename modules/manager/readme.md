@@ -65,7 +65,7 @@ Written in C++ because the Manager needs reliable state handling, safe concurren
 
 ```sh
 ./scripts/build.sh                 # RERUN=OFF builds without the viewer
-set -a; . ./.env; set +a           # ADS_LOCAL_NET_ID, LOG_LEVEL, RERUN_HOST
+set -a; . ./.env; set +a           # MANAGER_AMS_NET_ID, LOG_LEVEL, RERUN_HOST
 ./bin/manager run                  # --config-dir config (default)
 ```
 
@@ -84,7 +84,7 @@ retry every poll.
 - `cameras/<serial>.json`: camera poses written by `cam_node calibrate --out`
   (or the calibrate service in cam_node's `compose.tools.yaml`). An invalid file stops the start.
 - A missing folder means no robots or no cameras.
-- `ADS_LOCAL_NET_ID` is this machine's AMS Net ID. It must match the static
+- `MANAGER_AMS_NET_ID` is this machine's AMS Net ID. It must match the static
   route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.
 - Joint positions need every DH value in the robot file. While any is `null`,

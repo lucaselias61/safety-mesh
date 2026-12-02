@@ -75,10 +75,10 @@ nlohmann::json load_json(const std::filesystem::path &path) {
   return nlohmann::json::parse(file);
 }
 
-std::string local_net_id() {
-  const char *value = std::getenv("ADS_LOCAL_NET_ID");
+std::string manager_ams_net_id() {
+  const char *value = std::getenv("MANAGER_AMS_NET_ID");
   if (!value || !*value)
-    throw std::runtime_error("Set ADS_LOCAL_NET_ID, see .env.example");
+    throw std::runtime_error("Set MANAGER_AMS_NET_ID, see .env.example");
   return value;
 }
 

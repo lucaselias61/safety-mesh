@@ -69,10 +69,10 @@ ManagerConfig load_manager_config(const std::filesystem::path &directory);
 /// parse_error if it is not valid JSON.
 nlohmann::json load_json(const std::filesystem::path &path);
 
-/// @return ADS_LOCAL_NET_ID, the AMS Net ID of this machine. Must match the
+/// @return MANAGER_AMS_NET_ID, the AMS Net ID of this machine. Must match the
 /// static route on the PLC.
 /// @throws std::runtime_error if unset or empty.
-std::string local_net_id();
+std::string manager_ams_net_id();
 
 /// @brief Reads a 4x4 rigid transform written as rows.
 /// @param name Key name for error messages, e.g. "camera_to_world".
