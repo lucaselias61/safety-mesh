@@ -8,3 +8,6 @@ libcli11-dev=2.4.1+ds-1
 libfmt-dev=9.1.0+ds1-2
 nlohmann-json3-dev=3.11.3-1
 libopencv-dev=4.6.0+dfsg-13.1ubuntu1
+# Telegram schema, same pins as the manager.
+libprotobuf-dev=3.21.12-8.2ubuntu0.4
+protobuf-compiler=3.21.12-8.2ubuntu0.4

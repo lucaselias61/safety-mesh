@@ -18,6 +18,7 @@ services:
       target: runtime-cpu
       additional_contexts:
         rerun: ../rerun
+        comm: ../comm
       args:
         BUILD_JOBS: ${BUILD_JOBS:-2}
         RERUN: ${RERUN:-ON}

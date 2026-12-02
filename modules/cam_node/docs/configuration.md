@@ -33,6 +33,13 @@ Detection needs color in `RGB8` or `BGR8`. Use profiles reported by the
 
 See [inference](inference.md) for model and backend requirements.
 
+## Manager
+
+| Variable | Meaning |
+| --- | --- |
+| `MANAGER_HOST` | Optional. Manager host name or IP for the [telegram](outputs.md#telegram). Empty: no telegram. |
+| `MANAGER_PORT` | Manager UDP port, 1 to 65535. Required with `MANAGER_HOST`. |
+
 ## Depth preset
 
 [`presets/depth_high_accuracy_preset.json`](../config/presets/depth_high_accuracy_preset.json) sets the depth sensor's stereo matching. Same values as Intel's High Accuracy preset in librealsense 2.58.4.

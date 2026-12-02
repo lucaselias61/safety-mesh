@@ -156,6 +156,17 @@ CameraConfig camera_config_from_env() {
   return config;
 }
 
+TelegramConfig telegram_config_from_env() {
+  TelegramConfig config{env("MANAGER_HOST"), 0};
+  if (config.host.empty())
+    return config;
+  const int port = positive_int("MANAGER_PORT");
+  if (port > 65535)
+    invalid("MANAGER_PORT", std::to_string(port), "at most 65535");
+  config.port = static_cast<std::uint16_t>(port);
+  return config;
+}
+
 EngineConfig engine_config_from_env(const std::string &default_backend) {
   const auto backend = env("ENGINE_BACKEND");
   const auto precision = env("PRECISION");

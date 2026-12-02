@@ -60,16 +60,16 @@ std::uint32_t crc32(const void *data, std::size_t size) {
   return crc ^ 0xFFFFFFFFU;
 }
 
-bool encode(const CameraFrame &frame, std::string &out) {
+bool encode(const DetectionTelegram &telegram, std::string &out) {
   out.clear();
-  if (!frame.SerializeToString(&out)) {
+  if (!telegram.SerializeToString(&out)) {
     return false;
   }
   append_be32(out, crc32(out.data(), out.size()));
   return out.size() <= kMaxDatagramSize;
 }
 
-DecodeError decode(const void *data, std::size_t size, CameraFrame &out) {
+DecodeError decode(const void *data, std::size_t size, DetectionTelegram &out) {
   if (size < kChecksumSize) {
     return DecodeError::TooShort;
   }

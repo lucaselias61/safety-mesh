@@ -18,17 +18,15 @@ using std::chrono::milliseconds;
 
 constexpr milliseconds kWait{1000};
 
-comm::CameraFrame sample_frame() {
-  comm::CameraFrame frame;
-  frame.set_protocol_version(comm::kProtocolVersion);
-  frame.set_camera_id("cam_1");
-  frame.set_sequence(42);
-  frame.set_timestamp_ns(1762000000000000000LL);
-  frame.mutable_health()->set_fps(30.0F);
-  auto *person = frame.add_persons();
-  person->set_person_id("person_4");
-  person->set_confidence(0.9F);
-  return frame;
+comm::DetectionTelegram sample_telegram() {
+  comm::DetectionTelegram telegram;
+  telegram.set_protocol_version(comm::kProtocolVersion);
+  telegram.set_serial("233522074709");
+  telegram.set_sequence(42);
+  telegram.set_timestamp_ns(1762000000000000000LL);
+  telegram.set_calibration_valid(true);
+  telegram.add_persons()->add_keypoints()->set_index(9);
+  return telegram;
 }
 
 void round_trip() {
@@ -36,7 +34,7 @@ void round_trip() {
   comm::UdpSender sender("127.0.0.1", receiver.port());
 
   std::string datagram;
-  CHECK(comm::encode(sample_frame(), datagram));
+  CHECK(comm::encode(sample_telegram(), datagram));
   CHECK(sender.send(datagram));
 
   std::array<char, comm::kMaxDatagramSize> buffer{};
@@ -44,10 +42,10 @@ void round_trip() {
   CHECK(result.status == ReceiveStatus::Ok);
   CHECK(result.size == datagram.size());
 
-  comm::CameraFrame received;
+  comm::DetectionTelegram received;
   CHECK(comm::decode(buffer.data(), result.size, received) ==
         comm::DecodeError::None);
-  CHECK(received.camera_id() == "cam_1");
+  CHECK(received.serial() == "233522074709");
   CHECK(received.sequence() == 42);
   CHECK(received.persons_size() == 1);
 }
@@ -77,14 +75,14 @@ void corruption_is_rejected_by_decode() {
   comm::UdpReceiver receiver(0, "127.0.0.1");
   comm::UdpSender sender("127.0.0.1", receiver.port());
   std::string datagram;
-  CHECK(comm::encode(sample_frame(), datagram));
+  CHECK(comm::encode(sample_telegram(), datagram));
   datagram[0] = static_cast<char>(datagram[0] ^ 0x01);
   CHECK(sender.send(datagram));
 
   std::array<char, comm::kMaxDatagramSize> buffer{};
   const auto result = receiver.receive(buffer.data(), buffer.size(), kWait);
   CHECK(result.status == ReceiveStatus::Ok);
-  comm::CameraFrame received;
+  comm::DetectionTelegram received;
   CHECK(comm::decode(buffer.data(), result.size, received) ==
         comm::DecodeError::BadChecksum);
 }

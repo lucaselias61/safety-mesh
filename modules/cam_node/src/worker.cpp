@@ -6,9 +6,11 @@
 #include "shutdown.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,6 +31,39 @@ poses_in_3d(const Frames &frames, const std::vector<Detection2D> &detections,
     poses.push_back(
         geometry::detection_in_3d(detection, depth, calibration, timestamp));
   return poses;
+}
+
+/// @return One telegram for the manager.
+/// - protocol_version and sequence are left to comm::TelegramSender.
+/// - Keypoints without a 3D point are left out. Person with none is still
+///   sent.
+comm::DetectionTelegram
+to_detection_telegram(const std::string &serial,
+                      std::chrono::system_clock::time_point timestamp,
+                      const std::vector<geometry::Detection3D> &poses) {
+  comm::DetectionTelegram telegram;
+  telegram.set_serial(serial);
+  telegram.set_timestamp_ns(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(
+          timestamp.time_since_epoch())
+          .count());
+  // TODO: false once the IMU check sees the camera move.
+  telegram.set_calibration_valid(true);
+
+  for (const auto &pose : poses) {
+    auto *person = telegram.add_persons();
+    for (std::size_t i = 0; i < pose.keypoints.size(); ++i) {
+      const auto &point = pose.keypoints[i].point;
+      if (!point)
+        continue;
+      auto *keypoint = person->add_keypoints();
+      keypoint->set_index(static_cast<std::uint32_t>(i));
+      keypoint->mutable_point()->set_x(point->x);
+      keypoint->mutable_point()->set_y(point->y);
+      keypoint->mutable_point()->set_z(point->z);
+    }
+  }
+  return telegram;
 }
 
 } // namespace
@@ -67,6 +102,7 @@ void Worker::run() {
       const auto detected = std::chrono::steady_clock::now();
       const auto poses = poses_in_3d(frames, detections, calibration);
       const auto deprojected = std::chrono::steady_clock::now();
+      submit(frames, poses);
       const CamNodeTimings timings{
           frames_ready - wait_start, detected - frames_ready,
           deprojected - detected, log_time, frame_age(color)};
@@ -80,6 +116,21 @@ void Worker::run() {
     throw;
   }
   stop();
+}
+
+void Worker::submit(const Frames &frames,
+                    const std::vector<geometry::Detection3D> &poses) {
+  if (!telegram_)
+    return;
+  const auto result = telegram_->send(to_detection_telegram(
+      cam_.get_serial(), capture_time(frames.get_color_frame()), poses));
+  if (result == last_send_)
+    return;
+  if (result == comm::SendResult::sent)
+    logger_.info("Telegram sending again");
+  else
+    logger_.warn(std::string("Telegram: ") + comm::to_string(result));
+  last_send_ = result;
 }
 
 void Worker::stop() {

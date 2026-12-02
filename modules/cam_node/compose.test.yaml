@@ -11,9 +11,10 @@ x-test-runner: &test-runner
   build:
     context: .
     target: test-runner
-    # Shared Rerun library, outside this directory.
+    # Shared Rerun and comm libraries, outside this directory.
     additional_contexts:
       rerun: ../rerun
+      comm: ../comm
     args:
       BUILD_JOBS: ${BUILD_JOBS:-2}
   image: safety-mesh-cam-node:test

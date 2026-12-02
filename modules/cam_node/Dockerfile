@@ -65,8 +65,9 @@ FROM build-base AS build-cpu
 COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
-# Context from compose.inference.yaml; same relative path as in the repo.
+# Contexts from compose.inference.yaml; same relative paths as in the repo.
 COPY --from=rerun . /src/rerun/
+COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
 # ON links the Rerun SDK (used when RERUN_URL is set). OFF leaves it out.
 ARG RERUN=ON
@@ -109,8 +110,9 @@ ENV PATH="/usr/local/cuda-${CUDA_VERSION}/bin:${PATH}"
 COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
-# Context from compose.inference.yaml; same relative path as in the repo.
+# Contexts from compose.inference.yaml; same relative paths as in the repo.
 COPY --from=rerun . /src/rerun/
+COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
 # ON links the Rerun SDK (used when RERUN_URL is set). OFF leaves it out.
 ARG RERUN=ON
@@ -133,6 +135,7 @@ COPY include/ ./include/
 COPY src/ ./src/
 COPY tests/ ./tests/
 COPY config/ ./config/
+COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
 
 
@@ -171,7 +174,7 @@ RUN apt-get update \
         ca-certificates \
         libopencv-core406t64 libopencv-imgproc406t64 libopencv-dnn406t64 \
         libopencv-calib3d406t64 \
-        libfmt9 libusb-1.0-0 libudev1 libssl3t64 \
+        libfmt9 libusb-1.0-0 libudev1 libssl3t64 libprotobuf32t64 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/cam_node

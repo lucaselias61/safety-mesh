@@ -3,6 +3,7 @@
 #include "engines/tensorrt/tensorrt_builder.hpp"
 #include "stream.hpp"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,15 @@ std::vector<StreamConfig> streams_from_env();
 /// Camera settings. serial is CAMERA_SERIAL, empty to use the only camera.
 /// streams is empty when CAMERA_ENABLED is false.
 CameraConfig camera_config_from_env();
+
+// Manager address for the telegram. Empty host means no telegram.
+struct TelegramConfig {
+  std::string host;
+  std::uint16_t port;
+};
+
+/// MANAGER_HOST, optional. MANAGER_PORT, required with a host.
+TelegramConfig telegram_config_from_env();
 
 /// Engine settings. ENGINE_BACKEND is optional, default_backend if unset.
 EngineConfig engine_config_from_env(const std::string &default_backend);

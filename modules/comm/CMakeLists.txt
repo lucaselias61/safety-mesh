@@ -8,6 +8,7 @@ endif()
 # Targets, all in namespace comm:
 # - comm_protobuf: message schemas and datagram codec (protobuf).
 # - comm_udp: UDP datagrams as raw bytes.
+# - comm_telegram: DetectionTelegram over UDP, on comm_protobuf and comm_udp.
 # - comm_ads: reads TwinCAT PLC variables over ADS.
 
 # --- comm_protobuf -----------------------------------------------------------
@@ -20,12 +21,12 @@ if(NOT Protobuf_FOUND)
 endif()
 
 add_library(comm_protobuf STATIC
-    proto/camera_frame.proto
+    proto/detection_telegram.proto
     src/codec.cpp
 )
 
 # Generated headers land in <build>/generated/comm/*.pb.h, included as
-# <comm/camera_frame.pb.h>. They are build outputs and never committed.
+# <comm/detection_telegram.pb.h>. They are build outputs and never committed.
 set(COMM_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${COMM_GENERATED_DIR}/comm")
 protobuf_generate(
@@ -53,6 +54,15 @@ set_target_properties(comm_udp PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(comm_udp PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
+
+# --- comm_telegram -----------------------------------------------------------
+
+add_library(comm_telegram STATIC
+    src/telegram.cpp
+)
+target_compile_features(comm_telegram PUBLIC cxx_std_17)
+set_target_properties(comm_telegram PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(comm_telegram PUBLIC comm_protobuf comm_udp)
 
 # --- comm_ads ----------------------------------------------------------------
 

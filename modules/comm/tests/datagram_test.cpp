@@ -15,26 +15,20 @@ namespace {
 
 using comm::DecodeError;
 
-comm::CameraFrame sample_frame() {
-  comm::CameraFrame frame;
-  frame.set_protocol_version(comm::kProtocolVersion);
-  frame.set_camera_id("cam_1");
-  frame.set_sequence(42);
-  frame.set_timestamp_ns(1762000000000000000LL);
+comm::DetectionTelegram sample_telegram() {
+  comm::DetectionTelegram telegram;
+  telegram.set_protocol_version(comm::kProtocolVersion);
+  telegram.set_serial("233522074709");
+  telegram.set_sequence(42);
+  telegram.set_timestamp_ns(1762000000000000000LL);
+  telegram.set_calibration_valid(true);
 
-  auto *health = frame.mutable_health();
-  health->set_fps(30.0F);
-  health->set_latency_ms(40);
-  health->set_calibration_valid(true);
-
-  auto *person = frame.add_persons();
-  person->set_person_id("person_4");
-  person->set_confidence(0.9F);
-  auto *keypoint = person->add_keypoints();
-  keypoint->set_x(1.5F);
-  keypoint->set_y(0.0F);
-  keypoint->set_z(2.0F);
-  return frame;
+  auto *keypoint = telegram.add_persons()->add_keypoints();
+  keypoint->set_index(9);
+  keypoint->mutable_point()->set_x(1.5F);
+  keypoint->mutable_point()->set_y(0.0F);
+  keypoint->mutable_point()->set_z(2.0F);
+  return telegram;
 }
 
 // Appends a valid big-endian CRC-32, as encode does, to arbitrary bytes.
@@ -46,27 +40,27 @@ std::string with_checksum(std::string payload) {
 }
 
 DecodeError decode(const std::string &datagram) {
-  comm::CameraFrame frame;
-  return comm::decode(datagram.data(), datagram.size(), frame);
+  comm::DetectionTelegram telegram;
+  return comm::decode(datagram.data(), datagram.size(), telegram);
 }
 
 void round_trip_preserves_every_field() {
-  const auto sent = sample_frame();
+  const auto sent = sample_telegram();
   std::string datagram;
   CHECK(comm::encode(sent, datagram));
 
-  comm::CameraFrame received;
+  comm::DetectionTelegram received;
   CHECK(comm::decode(datagram.data(), datagram.size(), received) ==
         DecodeError::None);
   CHECK(google::protobuf::util::MessageDifferencer::Equals(sent, received));
 }
 
 void datagram_is_payload_then_big_endian_crc() {
-  const auto frame = sample_frame();
+  const auto telegram = sample_telegram();
   std::string datagram;
-  CHECK(comm::encode(frame, datagram));
+  CHECK(comm::encode(telegram, datagram));
 
-  const std::string payload = frame.SerializeAsString();
+  const std::string payload = telegram.SerializeAsString();
   CHECK(datagram.size() == payload.size() + comm::kChecksumSize);
   CHECK(datagram.compare(0, payload.size(), payload) == 0);
   CHECK(datagram == with_checksum(payload));
@@ -80,18 +74,18 @@ void crc32_matches_standard_check_value() {
 
 void encode_replaces_previous_buffer_contents() {
   std::string fresh;
-  CHECK(comm::encode(sample_frame(), fresh));
+  CHECK(comm::encode(sample_telegram(), fresh));
   std::string reused = "stale bytes from an earlier datagram";
-  CHECK(comm::encode(sample_frame(), reused));
+  CHECK(comm::encode(sample_telegram(), reused));
   CHECK(reused == fresh);
 }
 
 void encode_rejects_frames_over_the_size_limit() {
-  auto frame = sample_frame();
-  while (frame.ByteSizeLong() <= comm::kMaxDatagramSize)
-    frame.add_persons()->set_person_id(std::string(100, 'p'));
+  auto telegram = sample_telegram();
+  while (telegram.ByteSizeLong() <= comm::kMaxDatagramSize)
+    telegram.add_persons()->add_keypoints()->mutable_point()->set_x(1.0F);
   std::string datagram;
-  CHECK(!comm::encode(frame, datagram));
+  CHECK(!comm::encode(telegram, datagram));
 }
 
 void decode_rejects_datagrams_shorter_than_the_crc() {
@@ -101,7 +95,7 @@ void decode_rejects_datagrams_shorter_than_the_crc() {
 
 void decode_rejects_any_single_bit_error() {
   std::string datagram;
-  CHECK(comm::encode(sample_frame(), datagram));
+  CHECK(comm::encode(sample_telegram(), datagram));
   // Covers payload and CRC bytes; CRC-32 detects every single-bit error.
   for (std::size_t i = 0; i < datagram.size(); ++i) {
     for (int bit = 0; bit < 8; ++bit) {
@@ -118,13 +112,13 @@ void decode_rejects_unparseable_payload_with_valid_crc() {
 }
 
 void decode_rejects_other_protocol_versions() {
-  auto frame = sample_frame();
-  frame.set_protocol_version(comm::kProtocolVersion + 1);
+  auto telegram = sample_telegram();
+  telegram.set_protocol_version(comm::kProtocolVersion + 1);
   std::string datagram;
-  CHECK(comm::encode(frame, datagram));
+  CHECK(comm::encode(telegram, datagram));
   CHECK(decode(datagram) == DecodeError::UnsupportedVersion);
 
-  // An empty payload parses as an all-default frame with version 0.
+  // An empty payload parses as an all-default telegram with version 0.
   CHECK(decode(with_checksum("")) == DecodeError::UnsupportedVersion);
 }
 

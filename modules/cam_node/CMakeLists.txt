@@ -15,6 +15,15 @@ option(TENSORRT "Enable the TensorRT 10+ GPU backend" OFF)
 option(CAM_NODE_RERUN "Stream to a Rerun viewer when RERUN_URL is set" ON)
 set(CAM_NODE_RERUN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rerun" CACHE PATH
     "Shared Rerun connection library")
+set(CAM_NODE_COMM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../comm" CACHE PATH
+    "Shared telegram schema and UDP library")
+
+# Telegram schema, sender and UDP. May already be added by the root build.
+if(NOT TARGET comm_protobuf)
+    set(COMM_BUILD_ADS OFF CACHE BOOL "" FORCE)
+    set(COMM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${CAM_NODE_COMM_DIR}" "${CMAKE_BINARY_DIR}/comm")
+endif()
 
 # Camera side: discovery, config, streams, pipeline, timing, geometry.
 # Shared by cam_node and the live tests, so they run the same code.
@@ -65,6 +74,7 @@ set_target_properties(cam_node PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(cam_node PRIVATE
     cam_node_core
     cam_node_world_pose
+    comm_telegram
     CLI11::CLI11
     fmt::fmt
     # Only what cam_node uses. ${OpenCV_LIBS} would link every OpenCV module.

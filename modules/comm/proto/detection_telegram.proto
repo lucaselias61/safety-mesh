@@ -1,0 +1,36 @@
+// cam_node -> manager, one DetectionTelegram per UDP datagram.
+// - Payload only. comm::encode adds the CRC to make the datagram.
+// Never change or reuse a field number; add new fields with new numbers.
+syntax = "proto3";
+
+package comm;
+
+// Color camera frame of the sending camera, in metres.
+// - x right, y down, z forward. The manager moves it to the world frame.
+message Point3 {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+}
+
+message Keypoint {
+  uint32 index = 1; // COCO joint, 0 = nose ... 16 = right ankle.
+  Point3 point = 2;
+}
+
+message Person {
+  // Only keypoints with a 3D point. Empty if the model saw a person but none
+  // could be placed in 3D.
+  repeated Keypoint keypoints = 1;
+}
+
+message DetectionTelegram {
+  uint32 protocol_version = 1; // Must equal comm::kProtocolVersion.
+  string serial = 2;           // Camera serial.
+  uint64 sequence = 3;         // +1 per telegram per camera, sent or not. Detects loss and reordering.
+  int64 timestamp_ns = 4;      // Capture time, Unix epoch nanoseconds.
+  // False if the camera may have moved since calibration.
+  // - Unset reads as false, so a sender must set it.
+  bool calibration_valid = 5;
+  repeated Person persons = 6; // Zero or more detected people. Sent every capture as heartbeat.
+}

@@ -29,6 +29,7 @@ jobs="${jobs:-2}"
 docker build --target test \
     --output type=cacheonly \
     --build-context rerun=../rerun \
+    --build-context comm=../comm \
     --build-arg BUILD_JOBS="$jobs" \
     --progress=plain \
     "$@" .

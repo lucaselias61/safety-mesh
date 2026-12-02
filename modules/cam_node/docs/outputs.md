@@ -9,52 +9,22 @@ Detected object with confidence: 0.87
 Bounding box [x, y, width, height]: [100, 80, 120, 240]
 ```
 
-Bounding boxes use color image pixels, with the origin at the top left. No detection means no detection lines for that frame. This is console output; JSON broadcasting is not implemented yet.
+Bounding boxes use color image pixels, with the origin at the top left. No detection means no detection lines for that frame. This is console output.
 
-## Planned messages
+## Telegram
 
-The following examples preserve the intended output: human keypoints and pose in camera frame, along with camera status and timing. These fields are not a current API. Coordinate units, axis conventions, ID lifetime and status values still need to be defined before implementation.
+With `MANAGER_HOST` set, `run` sends one `comm::DetectionTelegram` per frame to the manager over UDP, with `comm::TelegramSender`. Schema in [`modules/comm/proto/detection_telegram.proto`](../../comm/proto/detection_telegram.proto), datagram layout in the [comm readme](../../comm/readme.md).
 
-- *State: Detection*
+| Field | Value |
+| --- | --- |
+| `serial` | Camera serial. |
+| `sequence` | +1 per telegram, also for telegrams that were not sent. A gap means lost telegrams. |
+| `timestamp_ns` | Color capture time, Unix epoch nanoseconds. The manager gets the frame age from it. |
+| `calibration_valid` | Always `true` for now. Will turn `false` when the IMU sees the camera move. |
+| `persons` | One per detected person. Empty if no one is seen. |
+| `persons[].keypoints` | Only keypoints with a 3D point. `index` is the COCO joint, `point` is in metres. |
 
-```json
-{
-  "cam_serial": "233322245",
-  "cam_id": "cam_1",
-  "timestamp": "2026-06-23T15:42:10.120Z",
-  "message_id": 18422,
-  "detections": [
-    {
-      "person_id": "person_4",
-      "keypoints": {
-        "head": [2.44, 1.79, 1.72],
-        "neck": [2.45, 1.80, 1.52],
-        "torso": [2.46, 1.80, 1.05],
-        "hip": [2.47, 1.81, 0.92]
-      },
-      "pose": [2.48, 1.80, 0.0],
-      "confidence": 0.87
-    }
-  ],
-  "camera_status": "OK",
-  "calibration_status": "VALID",
-  "fps": 28.7,
-  "latency_ms": 42
-}
-```
-
-- *State: No Detection*
-
-```json
-{
-  "cam_serial": "233322245",
-  "cam_id": "cam_1",
-  "timestamp": "2026-06-23T15:42:10.120Z",
-  "message_id": 18423,
-  "detections": [],
-  "camera_status": "OK",
-  "calibration_status": "VALID",
-  "fps": 28.7,
-  "latency_ms": 42
-}
-```
+- Points are in the color camera frame: x right, y down, z forward. The manager moves them to the world frame with the camera's pose file.
+- A telegram is sent every frame, also with no people. It is the camera's heartbeat.
+- A person with no keypoints means the model saw someone but could not place them in 3D.
+- A failed send is logged once as a warning, and again when sending works again. The camera keeps running.

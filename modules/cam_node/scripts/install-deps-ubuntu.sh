@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Check the environment and install Ubuntu build dependencies:
-# - C++ build tools, CMake, CLI11, fmt and nlohmann/json.
+# - C++ build tools, CMake, CLI11, fmt, nlohmann/json and Protobuf.
 # - OpenCV libraries.
 # - RealSense SDK and USB permission rules.
 

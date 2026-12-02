@@ -6,18 +6,19 @@ Communication between Safety Mesh modules and the PLC.
 |---|---|---|---|
 | `comm_protobuf` | `<comm/codec.hpp>` | Message schemas and datagram codec | protobuf |
 | `comm_udp` | `<comm/udp.hpp>` | UDP datagrams as raw bytes | POSIX sockets |
+| `comm_telegram` | `<comm/telegram.hpp>` | Sends and receives `DetectionTelegram` over UDP | `comm_protobuf`, `comm_udp` |
 | `comm_ads` | `<comm/ads.hpp>` | Reads TwinCAT PLC variables over ADS | [Beckhoff/ADS](https://github.com/Beckhoff/ADS) (MIT, fetched at configure time) |
 
 Everything lives in namespace `comm`. `comm_protobuf` defines what is sent
 and has no sockets. `comm_udp` moves bytes and knows nothing about the
-format. Link only what you use.
+format. `comm_telegram` puts the two together. Link only what you use.
 No application logic lives here.
 
 ## Messages
 
 | Schema | Direction | Transport |
 |---|---|---|
-| `proto/camera_frame.proto` | cam_node → manager | UDP, one `CameraFrame` per datagram |
+| `proto/detection_telegram.proto` | cam_node → manager | UDP, one `DetectionTelegram` per datagram |
 
 ## Datagram layout
 
@@ -57,7 +58,7 @@ values go on the wire, not names.
 
 ## Package
 
-`package comm;` sets the C++ namespace (`comm::CameraFrame`)
+`package comm;` sets the C++ namespace (`comm::DetectionTelegram`)
 and prevents name clashes with other `.proto` files. It is not sent on the
 wire, so renaming it doesn't break compatibility.
 
@@ -86,41 +87,47 @@ port and waits for one datagram with a timeout.
 
 ## Usage
 
+```cmake
+target_link_libraries(my_target PRIVATE comm_telegram)
+```
+
 Sender (cam_node):
 
-```cmake
-target_link_libraries(my_target PRIVATE comm_protobuf comm_udp)
-```
-
 ```cpp
-#include <comm/codec.hpp>
-#include <comm/udp.hpp>
+#include <comm/telegram.hpp>
 
-comm::UdpSender sender("192.168.1.10", 5000);
+comm::TelegramSender sender("192.168.1.10", 5000);
 
-comm::CameraFrame frame;
-frame.set_protocol_version(comm::kProtocolVersion);
-std::string datagram;
-if (comm::encode(frame, datagram) && !sender.send(datagram)) {
-  // Count or log the failure.
+comm::DetectionTelegram telegram;
+telegram.set_serial("233522074709");
+// Sets protocol_version and sequence, encodes, sends.
+const auto result = sender.send(std::move(telegram));
+if (result != comm::SendResult::sent) {
+  // Log comm::to_string(result).
 }
 ```
+
+- `sequence` goes up on every `send`, also when it fails, so the receiver
+  sees the gap.
 
 Receiver (manager):
 
 ```cpp
-comm::UdpReceiver receiver(5000);
-std::array<char, comm::kMaxDatagramSize> buffer;
+comm::TelegramReceiver receiver(5000);
 
-const auto result = receiver.receive(buffer.data(), buffer.size(),
-                                     std::chrono::milliseconds(100));
-comm::CameraFrame frame;
-if (result.status == comm::ReceiveStatus::Ok &&
-    comm::decode(buffer.data(), result.size, frame) ==
-        comm::DecodeError::None) {
-  // Check sequence and timestamp, then use the frame.
+comm::DetectionTelegram telegram;
+const auto result = receiver.poll(telegram, std::chrono::milliseconds(100));
+if (result.ok()) {
+  // Check sequence and timestamp, then use the telegram.
 }
 ```
+
+- `result.status` is `Timeout` when nothing arrived, so a loop can check for
+  shutdown.
+- `result.error` says why a received datagram was dropped.
+
+`UdpSender`, `UdpReceiver`, `encode` and `decode` stay available for other
+messages.
 
 ## Tests
 
@@ -129,7 +136,9 @@ cmake -S . -B build && cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-`comm_udp_loopback_test` sends real datagrams over `127.0.0.1`: a full
+`comm_telegram_test` sends telegrams from `TelegramSender` to
+`TelegramReceiver` over `127.0.0.1`: version and sequence stamping, size limit,
+timeout and decode errors. `comm_udp_loopback_test` sends real datagrams over `127.0.0.1`: a full
 encode/send/receive/decode round trip, timeouts, truncation and a corrupted
 datagram that `decode` rejects. `comm_protobuf_datagram_test` checks the
 codec: round trip, byte layout, CRC-32, size limit and every decode error.

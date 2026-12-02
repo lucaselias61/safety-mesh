@@ -13,8 +13,10 @@
 #include "worker.hpp"
 
 #include <CLI/CLI.hpp>
+#include <comm/telegram.hpp>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -47,6 +49,7 @@ void run() {
     return;
   }
   const auto engine_config = engine_config_from_env(default_backend);
+  const auto telegram_config = telegram_config_from_env();
   // Read before opening the camera, so a bad file fails early.
   auto depth_preset = preset::read(preset::DEPTH_PRESET_PATH);
   const auto camera = select_camera(camera_config.serial);
@@ -68,8 +71,13 @@ void run() {
     throw std::runtime_error("Unsupported engine backend: " +
                              engine_config.backend);
   }
+  std::optional<comm::TelegramSender> telegram;
+  if (telegram_config.host.empty())
+    std::cout << "MANAGER_HOST not set, no telegram\n";
+  else
+    telegram.emplace(telegram_config.host, telegram_config.port);
   // Pass the unique_ptr to the worker using std::move. Now engine == nullptr.
-  Worker worker(camera, profile, std::move(engine),
+  Worker worker(camera, profile, std::move(engine), std::move(telegram),
                 Logger::from_env(camera.get_serial()));
   worker.run();
 }
