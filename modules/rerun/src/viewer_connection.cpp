@@ -1,5 +1,7 @@
 #include "viewer_connection.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <stdexcept>
 #include <utility>
@@ -14,13 +16,37 @@ std::string env(const char *name) {
   return value ? value : "";
 }
 
+/// @return RERUN_PORT, or 9876 if unset.
+/// @throws std::invalid_argument if it is not a port from 1 to 65535.
+int port_from_env() {
+  const std::string text = env("RERUN_PORT");
+  if (text.empty())
+    return 9876;
+  const bool digits =
+      text.size() <= 5 && std::all_of(text.begin(), text.end(), [](char c) {
+        return std::isdigit(static_cast<unsigned char>(c));
+      });
+  const int port = digits ? std::stoi(text) : 0;
+  if (port < 1 || port > 65535)
+    throw std::invalid_argument(
+        "RERUN_PORT must be a port from 1 to 65535, got '" + text + "'");
+  return port;
+}
+
 } // namespace
 
 std::optional<ViewerSettings> settings_from_env() {
-  ViewerSettings settings;
-  settings.url = env("RERUN_URL");
-  if (settings.url.empty())
+  const std::string host = env("RERUN_HOST");
+  if (host.empty())
     return std::nullopt;
+  // Catches a URL or host:port, e.g. rerun+http://rerun:9876/proxy.
+  if (host.find_first_of(":/") != std::string::npos)
+    throw std::invalid_argument("RERUN_HOST must be a host name or IP, "
+                                "without scheme or port, got '" +
+                                host + "'");
+  ViewerSettings settings;
+  settings.url =
+      "rerun+http://" + host + ":" + std::to_string(port_from_env()) + "/proxy";
   return settings;
 }
 
@@ -41,7 +67,7 @@ ViewerConnection::connect(const ViewerSettings &settings, std::string root) {
       new ViewerConnection(std::move(root), settings.url, settings.image_fps));
   const auto error = connection->rec_.connect_grpc(settings.url);
   if (error.is_err())
-    throw std::invalid_argument("cannot use RERUN_URL '" + settings.url +
+    throw std::invalid_argument("cannot use Rerun at '" + settings.url +
                                 "': " + error.description);
   return connection;
 }

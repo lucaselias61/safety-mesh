@@ -92,8 +92,8 @@ Logger Logger::from_env([[maybe_unused]] const std::string &serial) {
     logger.warn(std::string("Rerun: ") + e.what() + "; not logging");
   }
 #else
-  if (!env("RERUN_URL").empty())
-    logger.warn("RERUN_URL is set, but cam_node was built without Rerun "
+  if (!env("RERUN_HOST").empty())
+    logger.warn("RERUN_HOST is set, but cam_node was built without Rerun "
                 "(-DCAM_NODE_RERUN=OFF); not logging");
 #endif
   return logger;

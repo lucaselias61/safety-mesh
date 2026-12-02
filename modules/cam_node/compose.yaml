@@ -6,7 +6,7 @@ services:
     # Image, build and GPU parts in compose.inference.yaml, cpu or gpu by CAM_NODE_INFERENCE.
     extends:
       file: compose.inference.yaml
-      service: ${CAM_NODE_INFERENCE:-cpu}
+      service: ${CAM_NODE_INFERENCE:-gpu}
     container_name: cam-node-${CAM_NODE_CAMERA_SERIAL:?Set CAM_NODE_CAMERA_SERIAL to name the container}
     # Camera, engine and viewer settings. cam_node reads them as env vars.
     env_file: .env

@@ -71,8 +71,8 @@ Logger Logger::from_env() {
     logger.warn(std::string("Rerun: ") + e.what() + "; not logging");
   }
 #else
-  if (!env("RERUN_URL").empty())
-    logger.warn("RERUN_URL is set, but the manager was built without Rerun "
+  if (!env("RERUN_HOST").empty())
+    logger.warn("RERUN_HOST is set, but the manager was built without Rerun "
                 "(-DMANAGER_RERUN=OFF); not logging");
 #endif
   return logger;

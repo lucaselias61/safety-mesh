@@ -42,7 +42,7 @@ target_link_libraries(manager_config
         nlohmann_json::nlohmann_json # config.hpp returns nlohmann::json.
 )
 
-option(MANAGER_RERUN "Stream to a Rerun viewer when RERUN_URL is set" ON)
+option(MANAGER_RERUN "Stream to a Rerun viewer when RERUN_HOST is set" ON)
 set(MANAGER_RERUN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rerun" CACHE PATH
     "Shared Rerun connection library")
 

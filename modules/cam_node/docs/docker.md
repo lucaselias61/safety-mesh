@@ -98,10 +98,10 @@ UUID, default `0`, `CAM_NODE_INFERENCE=gpu` only), `BUILD_JOBS` (default `2`), `
 `CAM_NODE_RERUN` (`ON` or `OFF`, default `ON`; `OFF` leaves the Rerun SDK out of the build),
 `LOG_LEVEL` (default `info`, see
 [logging](configuration.md#logging)), and the optional
-[Rerun settings](configuration.md#rerun-live-debugging) `RERUN_URL` and
+[Rerun settings](configuration.md#rerun-live-debugging) `RERUN_HOST`, `RERUN_PORT` and
 `CAM_NODE_RERUN_MAX_FPS` from the shell or the untracked `.env` file beside the compose
 files. With the viewer from `modules/rerun` on the same host, use
-`RERUN_URL=rerun+http://host.docker.internal:9876/proxy`.
+`RERUN_HOST=host.docker.internal`.
 
 Each build job can use 1–2 GB of RAM, mostly while compiling librealsense and
 Arrow (used by the Rerun SDK). If the host freezes during the build, lower

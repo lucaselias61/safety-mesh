@@ -69,7 +69,7 @@ COPY src/ ./src/
 COPY --from=rerun . /src/rerun/
 COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
-# ON links the Rerun SDK (used when RERUN_URL is set). OFF leaves it out.
+# ON links the Rerun SDK (used when RERUN_HOST is set). OFF leaves it out.
 ARG RERUN=ON
 # build/ is a BuildKit cache kept between builds. Arrow and Rerun compile once.
 # Later builds only recompile changed cam_node files. It is not in the image.
@@ -114,7 +114,7 @@ COPY src/ ./src/
 COPY --from=rerun . /src/rerun/
 COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
-# ON links the Rerun SDK (used when RERUN_URL is set). OFF leaves it out.
+# ON links the Rerun SDK (used when RERUN_HOST is set). OFF leaves it out.
 ARG RERUN=ON
 # Same BuildKit cache as build-cpu, under its own id.
 RUN --mount=type=cache,id=cam-node-build-gpu,target=/src/cam_node/build,sharing=locked \

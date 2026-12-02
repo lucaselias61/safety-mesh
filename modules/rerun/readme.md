@@ -17,10 +17,10 @@ docker compose up -d --build
 ```
 
 - Web viewer: `http://<host>:9090`
-- SDK endpoint: `rerun+http://host.docker.internal:9876/proxy` from
-  containers on this host (cam_node's default setup),
-  `rerun+http://rerun:9876/proxy` from containers on the `safety-mesh`
-  network, `rerun+http://<host>:9876/proxy` from other machines
+- Nodes: `RERUN_HOST=host.docker.internal` from containers on this host
+  (cam_node's default setup), `rerun` from containers on the `safety-mesh`
+  network, the host's IP from other machines. `RERUN_PORT` is `9876` unless
+  changed here
 - Native viewer: `rerun --connect rerun+http://<host>:9876/proxy`
 
 ### Layout
@@ -57,12 +57,12 @@ the oldest data is dropped past it. Keep `RERUN_VERSION` in
 ## Logger library
 
 `rerun_logger::ViewerConnection` holds what every node shares: reading
-`RERUN_URL`, connecting to the shared `safety_mesh` recording, entity paths
-under a per-node root (e.g. `cams/<serial>`), the `frame` and `capture_time`
-timelines and the image rate limit. Each node sets its own image rate
-(cam_node: `CAM_NODE_RERUN_MAX_FPS`). It knows nothing about cameras or
-robots; each node converts its own types to Rerun archetypes (cam_node:
-`src/viewer_sink.cpp`).
+`RERUN_HOST` and `RERUN_PORT`, connecting to the shared `safety_mesh`
+recording, entity paths under a per-node root (e.g. `cams/<serial>`), the
+`frame` and `capture_time` timelines and the image rate limit. Each node sets
+its own image rate (cam_node: `CAM_NODE_RERUN_MAX_FPS`). It knows nothing
+about cameras or robots; each node converts its own types to Rerun archetypes
+(cam_node: `src/viewer_sink.cpp`).
 
 ```cmake
 if(NOT TARGET rerun_logger)

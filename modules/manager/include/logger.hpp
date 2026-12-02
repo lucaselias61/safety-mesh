@@ -37,7 +37,7 @@ public:
   /// Text only, no viewer.
   explicit Logger(LogLevel level = LogLevel::info);
 
-  /// @brief Reads LOG_LEVEL (default info) and RERUN_URL.
+  /// @brief Reads LOG_LEVEL (default info), RERUN_HOST and RERUN_PORT.
   /// @details Bad values warn and fall back. The viewer never stops the
   /// manager.
   static Logger from_env();

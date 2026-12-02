@@ -138,13 +138,14 @@ commands' output is unaffected.
 
 ## Rerun (live debugging)
 
-Optional, like the settings above set through env vars. Logging is off when `RERUN_URL` is
+Optional, like the settings above set through env vars. Logging is off when `RERUN_HOST` is
 unset; an invalid value prints a warning and leaves the camera running
 without logging.
 
 | Variable | Meaning |
 | --- | --- |
-| `RERUN_URL` | Viewer to stream to, e.g. `rerun+http://host.docker.internal:9876/proxy` (see `modules/rerun`). |
+| `RERUN_HOST` | Rerun server to stream to, e.g. `host.docker.internal` on the same host, `rerun` in the root compose (see `modules/rerun`). Host name or IP only. |
+| `RERUN_PORT` | Optional. The server's gRPC port, default `9876`. |
 | `CAM_NODE_RERUN_MAX_FPS` | Optional. Maximum rate of color and depth images, default `5`; `0` logs no images. Detections and timings are logged every frame. |
 
 Everything is logged under `cams/<serial>/` on the `capture_time` and

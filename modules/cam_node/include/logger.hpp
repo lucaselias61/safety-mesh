@@ -37,7 +37,7 @@ public:
   /// Text only, no viewer.
   explicit Logger(LogLevel level = LogLevel::info);
 
-  /// @brief Reads LOG_LEVEL (default info), RERUN_URL and
+  /// @brief Reads LOG_LEVEL (default info), RERUN_HOST, RERUN_PORT and
   /// CAM_NODE_RERUN_MAX_FPS.
   /// @details Bad values warn and fall back. The viewer never stops the camera.
   static Logger from_env(const std::string &serial);

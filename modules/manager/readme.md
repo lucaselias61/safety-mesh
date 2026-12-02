@@ -65,7 +65,7 @@ Written in C++ because the Manager needs reliable state handling, safe concurren
 
 ```sh
 ./scripts/build.sh                 # RERUN=OFF builds without the viewer
-set -a; . ./.env; set +a           # ADS_LOCAL_NET_ID, LOG_LEVEL, RERUN_URL
+set -a; . ./.env; set +a           # ADS_LOCAL_NET_ID, LOG_LEVEL, RERUN_HOST
 ./bin/manager run                  # --config-dir config (default)
 ```
 
@@ -90,7 +90,7 @@ retry every poll.
 - Joint positions need every DH value in the robot file. While any is `null`,
   only the TCP is logged.
 
-With `RERUN_URL` set, the camera poses go to `cams/<serial>` in the shared
+With `RERUN_HOST` set, the camera poses go to `cams/<serial>` in the shared
 recording, so cam_node's images, point clouds and keypoints appear in the world
 frame. Robots go to `robots/<id>` (`joints`, `links`, `tcp`). The viewer layout's
 World tab shows both.

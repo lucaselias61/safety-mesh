@@ -1,5 +1,5 @@
 # Rerun viewer shared by all cam_node and manager containers on this host.
-# Web viewer: http://<host>:9090. SDKs: rerun+http://rerun:9876/proxy.
+# Web viewer: http://<host>:9090. Nodes: RERUN_HOST=rerun, RERUN_PORT=9876.
 # Once per host: docker network create safety-mesh
 name: rerun
 

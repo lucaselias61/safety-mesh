@@ -12,7 +12,7 @@ find_package(realsense2 2.58 CONFIG REQUIRED)
 find_package(OpenCV CONFIG REQUIRED COMPONENTS core imgproc dnn calib3d aruco)
 
 option(TENSORRT "Enable the TensorRT 10+ GPU backend" OFF)
-option(CAM_NODE_RERUN "Stream to a Rerun viewer when RERUN_URL is set" ON)
+option(CAM_NODE_RERUN "Stream to a Rerun viewer when RERUN_HOST is set" ON)
 set(CAM_NODE_RERUN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rerun" CACHE PATH
     "Shared Rerun connection library")
 set(CAM_NODE_COMM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../comm" CACHE PATH
