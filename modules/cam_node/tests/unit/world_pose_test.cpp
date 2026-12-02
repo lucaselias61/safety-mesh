@@ -184,14 +184,21 @@ void test_setup_and_frames() {
   CHECK(throws<std::runtime_error>([&] { estimator.solve("1234"); }));
 
   const cv::Mat blank(color.height, color.width, CV_8UC1, cv::Scalar(255));
+  CHECK(estimator.board_corners() == (board.rows - 1) * (board.columns - 1));
   CHECK(!estimator.add(blank));
   CHECK(estimator.frames() == 0);
+  CHECK(estimator.last_corners() == 0);
 
   CHECK(throws<std::invalid_argument>(
       [&] { estimator.add(cv::Mat(480, 640, CV_8UC1, cv::Scalar(255))); }));
 
   CHECK(estimator.add(render(board, color)));
   CHECK(estimator.frames() == 1);
+  CHECK(estimator.last_corners() == estimator.board_corners());
+
+  // Skipped frame resets the count.
+  CHECK(!estimator.add(blank));
+  CHECK(estimator.last_corners() == 0);
 
   // More corners required than the board has.
   world_pose::Thresholds strict;

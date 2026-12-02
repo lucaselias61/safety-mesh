@@ -89,6 +89,14 @@ public:
   /// Frames used so far.
   int frames() const noexcept { return frames_; }
 
+  /// Corners seen in the last frame passed to add(), used or not.
+  int last_corners() const noexcept { return last_corners_; }
+
+  /// Inner corners on the board.
+  int board_corners() const noexcept {
+    return static_cast<int>(counts_.size());
+  }
+
   /// @brief Solves the pose from the corners averaged over the used frames.
   /// @throws std::runtime_error if no frame was used or too few corners were
   /// seen in enough frames.
@@ -109,6 +117,7 @@ private:
   std::vector<cv::Point2d> sums_; // Pixel sum per corner ID.
   std::vector<int> counts_;       // Frames each corner ID was seen in.
   int frames_ = 0;
+  int last_corners_ = 0;
 };
 
 } // namespace world_pose

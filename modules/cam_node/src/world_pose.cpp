@@ -183,6 +183,7 @@ bool Estimator::add(const cv::Mat &image) {
   if (image.size() != size_)
     throw std::invalid_argument("Image size does not match the intrinsics");
 
+  last_corners_ = 0;
   std::vector<std::vector<cv::Point2f>> marker_corners;
   std::vector<int> marker_ids;
   cv::aruco::detectMarkers(image, dictionary_, marker_corners, marker_ids);
@@ -194,6 +195,7 @@ bool Estimator::add(const cv::Mat &image) {
   cv::aruco::interpolateCornersCharuco(marker_corners, marker_ids, image,
                                        board_, corners, ids, camera_matrix_,
                                        distortion_);
+  last_corners_ = static_cast<int>(ids.size());
   // counts_ has one entry per board corner.
   if (static_cast<double>(ids.size()) < thresholds_.min_corner_share_per_frame *
                                             static_cast<double>(counts_.size()))

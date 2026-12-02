@@ -118,8 +118,10 @@ world_pose::Result calibrate(const Options &options) {
                           thresholds);
       if (!estimator->add(color_image(color)))
         ++skipped;
-      fmt::print("\rFrames used {}/{}, skipped {}", estimator->frames(),
-                 options.frames, skipped);
+      // \033[K clears what is left of a longer earlier line.
+      fmt::print("\r\033[KFrames used {}/{}, skipped {}, corners {}/{}",
+                 estimator->frames(), options.frames, skipped,
+                 estimator->last_corners(), estimator->board_corners());
       std::fflush(stdout);
     }
   } catch (...) {
