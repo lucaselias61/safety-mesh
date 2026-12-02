@@ -4,7 +4,7 @@ Multiple models were tested to compare requirements and results. The models were
 
 ## CPU implementation
 
-[OpenCV DNN](https://opencv.org/opencv-dnn-module/) loads ONNX models and runs inference on the CPU. The example uses `models/yolo11n.onnx` with `backend` set to `opencv_dnn`.
+[OpenCV DNN](https://opencv.org/opencv-dnn-module/) loads ONNX models and runs inference on the CPU. A build without TensorRT uses it. The example uses `models/yolo11n.onnx`.
 
 ## Model requirements
 
@@ -25,9 +25,9 @@ Export a pose model with `yolo export model=yolo11n-pose.pt format=onnx imgsz=64
 
 For a tar installation, add `--tensorrt-root /path/to/TensorRT` to the build command.
 
-Set `backend` to `tensorrt`, `model_path` to the ONNX model, and `input_size` to its square image size. On first run, `cam_node` builds an engine for the current GPU and caches it in `.engines/` next to the model, with a `.json` file describing it. Later runs reuse it. The cache key covers the model contents, input size, precision, GPU, CUDA and TensorRT versions, so changing any of them builds a new engine. The first build can take several minutes; processes sharing the directory wait for each other, so each engine is built once. A shutdown request cancels a build in progress.
+A TensorRT build always uses TensorRT. Set `model_name` to the ONNX model and `input_size` to its square image size. On first run, `cam_node` builds an engine for the current GPU and caches it in `.engines/` next to the model, with a `.json` file describing it. Later runs reuse it. The cache key covers the model contents, input size, precision, GPU, CUDA and TensorRT versions, so changing any of them builds a new engine. The first build can take several minutes; processes sharing the directory wait for each other, so each engine is built once. A shutdown request cancels a build in progress.
 
-Paths that do not end in `.onnx` are loaded as prebuilt plans and are not cached or checked. Build such plans on the deployment GPU, with the same TensorRT version as `cam_node`.
+Models that do not end in `.onnx` are loaded as prebuilt plans and are not cached or checked. Build such plans on the deployment GPU, with the same TensorRT version as `cam_node`.
 
 ### Precision
 

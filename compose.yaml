@@ -1,7 +1,8 @@
 # All containers of one host: the cameras, rerun and manager.
 #   cp .env.example .env
 #   docker compose up -d --build
-# - Camera and engine values come from .env. cam_node reads them as env vars.
+# - cam_node settings come from modules/cam_node/.env, then .env, which wins.
+# - Compose reads ${...} values only from .env here, including INFERENCE.
 # - Streams come from modules/cam_node/config/streams.json, for every camera.
 # - INFERENCE in .env picks the cpu or gpu image.
 # - Stop the module composes first, the container names are the same.
@@ -13,7 +14,11 @@ x-cam-node: &cam-node
   extends:
     file: modules/cam_node/compose.inference.yaml
     service: ${INFERENCE}
-  env_file: .env
+  # Later files win. Without modules/cam_node/.env cam_node uses its defaults.
+  env_file:
+    - path: modules/cam_node/.env
+      required: false
+    - .env
 
 services:
   cam-node-311322304407:

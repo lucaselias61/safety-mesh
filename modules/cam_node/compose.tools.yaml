@@ -23,6 +23,9 @@ services:
         BUILD_JOBS: ${BUILD_JOBS:-2}
         RERUN: ${RERUN:-ON}
     init: true
+    # Where config/ is mounted. Wins over .env.
+    environment:
+      CONFIG_PATH: /opt/cam_node/config
     # Same USB access as compose.inference.yaml.
     device_cgroup_rules:
       - 'c 189:* rwm'

@@ -8,6 +8,16 @@ into the shell with `set -a; . ./.env; set +a`. Stream settings are in a
 All variables below are required unless stated otherwise. An empty value counts
 as unset. A missing or invalid one stops `run` with its name.
 
+## Config overwrites
+
+| Variable | Meaning |
+| --- | --- |
+| `CONFIG_PATH` | Optional. Folder with the config files. Default `./config`. |
+| `MODELS_PATH` | Optional. Folder with the models. Default `./models`. |
+
+- Relative paths resolve from the working directory. Natively, run from `modules/cam_node`.
+- Compose sets them to `/opt/cam_node/config` and `/opt/cam_node/models`, where it mounts the two folders. These win over `.env`.
+
 ## Camera
 
 | Variable | Meaning |
@@ -33,8 +43,7 @@ file serves all cameras. Color and depth always both stream.
 | `width`, `height` | Positive integers. Stream size in pixels. |
 | `fps` | Positive integer. Stream rate. |
 
-- `run` and the live test load it from `/opt/cam_node/config/streams.json`.
-  Compose mounts `config/` there.
+- `run` and the live test load it from `CONFIG_PATH/streams.json`.
 - Every field is required. Unknown fields are rejected, they are usually typos.
 - Detection needs color in `RGB8` or `BGR8`.
 - Keep the depth fps equal to color's, or framesets miss a stream.
@@ -42,14 +51,30 @@ file serves all cameras. Color and depth always both stream.
 
 ## Engine
 
-| Variable | Meaning |
+The backend follows the build: TensorRT in a TensorRT build, else OpenCV DNN.
+
+[`inference.json`](../config/inference.json) sets the model and detection settings.
+
+```json
+{
+  "model_name": "yolo11n.onnx",
+  "confidence_threshold": 0.25,
+  "nms_threshold": 0.45,
+  "input_size": 640,
+  "precision": "fp32"
+}
+```
+
+| Field | Meaning |
 | --- | --- |
-| `ENGINE_BACKEND` | Optional. `opencv_dnn` or `tensorrt`. Default: `tensorrt` in a TensorRT build, else `opencv_dnn`. |
-| `MODEL_PATH` | Existing model file. Relative paths resolve from the working directory. |
-| `CONFIDENCE_THRESHOLD` | Person score threshold, greater than 0 and at most 1. |
-| `NMS_THRESHOLD` | Overlap threshold for removing duplicate boxes, greater than 0 and at most 1. |
-| `INPUT_SIZE` | Positive integer, square model input size. |
-| `PRECISION` | Optional: `fp32` (default), `fp16` or `int8`. Precision TensorRT computes in when it builds an engine from ONNX; `opencv_dnn` accepts only `fp32`. See [inference](inference.md#precision). |
+| `model_name` | Model file in `MODELS_PATH`. |
+| `confidence_threshold` | Person score threshold, greater than 0 and at most 1. |
+| `nms_threshold` | Overlap threshold for removing duplicate boxes, greater than 0 and at most 1. |
+| `input_size` | Positive integer, square model input size. |
+| `precision` | Optional: `fp32` (default), `fp16` or `int8`. Precision TensorRT computes in when it builds an engine from ONNX. `opencv_dnn` accepts only `fp32`. See [inference](inference.md#precision). |
+
+- `run` loads it from `CONFIG_PATH/inference.json`.
+- Unknown fields are rejected, they are usually typos.
 
 See [inference](inference.md) for model and backend requirements.
 
@@ -64,7 +89,7 @@ See [inference](inference.md) for model and backend requirements.
 
 [`presets/depth_high_accuracy_preset.json`](../config/presets/depth_high_accuracy_preset.json) sets the depth sensor's stereo matching. Same values as Intel's High Accuracy preset in librealsense 2.58.4.
 
-- `run` loads it from `/opt/cam_node/config/presets/depth_high_accuracy_preset.json` every time streaming starts. `calibrate` does not.
+- `run` loads it from `CONFIG_PATH/presets/depth_high_accuracy_preset.json` every time streaming starts. `calibrate` does not.
 - Same layout as a RealSense Viewer export. To tune, export from the Viewer and replace the file.
 - `//` and `/* */` comments are allowed.
 - Missing keys keep the camera's current values.

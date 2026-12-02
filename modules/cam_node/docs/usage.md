@@ -21,9 +21,11 @@ Filters: `all`, `color`, `depth`, `infrared`. Sort keys: `all`, `fps`, `width`, 
 
 ## Run detection
 
-`run` reads its settings from env vars, see [configuration](configuration.md).
-Copy [`.env.example`](../.env.example), set `CAMERA_SERIAL` and `MODEL_PATH`
-(e.g. `models/yolo11n.onnx` natively), then load it into the shell:
+`run` reads its settings from env vars and `config/`, see [configuration](configuration.md).
+Set `model_name` in [`config/inference.json`](../config/inference.json) to a
+model in `models/`. Copy [`.env.example`](../.env.example), set `CAMERA_SERIAL`,
+then load it into the shell. Run from `modules/cam_node`, so `./config` and
+`./models` resolve:
 
 ```sh
 cp .env.example .env

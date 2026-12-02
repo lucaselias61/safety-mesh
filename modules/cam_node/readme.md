@@ -19,7 +19,7 @@ List connected cameras:
 ./bin/cam_node list
 ```
 
-Copy the settings, set `CAMERA_SERIAL` and `MODEL_PATH`, load them as env vars, then run:
+Set `model_name` in `config/inference.json`. Copy the settings, set `CAMERA_SERIAL`, load them as env vars, then run:
 
 ```sh
 cp .env.example .env

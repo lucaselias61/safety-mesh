@@ -2,9 +2,10 @@
 #include "cli.hpp"
 #include "config.hpp"
 #include "engines/engine.hpp"
-#include "engines/opencv_dnn_engine.hpp"
 #ifdef CAM_NODE_WITH_TENSORRT
 #include "engines/tensorrt/tensorrt_engine.hpp"
+#else
+#include "engines/opencv_dnn_engine.hpp"
 #endif
 #include "logger.hpp"
 #include "pipeline.hpp"
@@ -45,25 +46,19 @@ void run() {
   const auto telegram_config = load_telegram_config();
   // Read before opening the camera, so a bad file fails early.
   const auto streams = load_stream_configs();
-  auto depth_preset = preset::read(config::DEPTH_PRESET);
+  auto depth_preset = preset::read(config::depth_preset());
   const auto camera = select_camera(camera_config.serial);
   std::cout << "Starting camera " << camera.get_serial() << '\n';
   auto profile = PipelineProfile::from_streams(camera.get_device(), streams);
   profile.add_preset(std::move(depth_preset));
-  std::unique_ptr<Engine> engine;
-  if (engine_config.backend == "opencv_dnn") {
-    engine = std::make_unique<OpenCVDnnEngine>(engine_config);
-  } else if (engine_config.backend == "tensorrt") {
+  // The backend follows the build: TensorRT if built with it, else OpenCV DNN.
 #ifdef CAM_NODE_WITH_TENSORRT
-    engine = std::make_unique<TensorRTEngine>(engine_config);
+  std::unique_ptr<Engine> engine =
+      std::make_unique<TensorRTEngine>(engine_config);
 #else
-    throw std::runtime_error(
-        "TensorRT backend requires a build with -DTENSORRT=ON");
+  std::unique_ptr<Engine> engine =
+      std::make_unique<OpenCVDnnEngine>(engine_config);
 #endif
-  } else {
-    throw std::runtime_error("Unsupported engine backend: " +
-                             engine_config.backend);
-  }
   std::optional<comm::TelegramSender> telegram;
   if (telegram_config.host.empty())
     std::cout << "MANAGER_HOST not set, no telegram\n";

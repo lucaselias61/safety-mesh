@@ -61,22 +61,21 @@ int positive_int(const std::string &name) {
   return static_cast<int>(number);
 }
 
-/// A number greater than 0 and at most 1.
-double share(const std::string &name) {
-  const auto value = required(name);
-  std::size_t used = 0;
-  double number = 0.0;
-  try {
-    number = std::stod(value, &used);
-  } catch (const std::exception &) {
-    used = 0;
-  }
-  if (used != value.size() || number <= 0.0 || number > 1.0)
-    invalid(name, value, "greater than 0 and at most 1");
-  return number;
+} // namespace
+
+namespace config {
+
+Path dir() {
+  const auto value = env("CONFIG_PATH");
+  return value.empty() ? "./config" : value;
 }
 
-} // namespace
+Path models_dir() {
+  const auto value = env("MODELS_PATH");
+  return value.empty() ? "./models" : value;
+}
+
+} // namespace config
 
 CameraConfig load_camera_config() {
   return {env("CAMERA_SERIAL"), required_bool("CAMERA_ENABLED")};
@@ -168,19 +167,55 @@ TelegramConfig load_telegram_config() {
   return config;
 }
 
-EngineConfig load_engine_config(const std::string &default_backend) {
-  const auto backend = env("ENGINE_BACKEND");
-  const auto precision = env("PRECISION");
-  EngineConfig config{
-      backend.empty() ? default_backend : backend,
-      required("MODEL_PATH"),
-      share("CONFIDENCE_THRESHOLD"),
-      share("NMS_THRESHOLD"),
-      positive_int("INPUT_SIZE"),
-      precision.empty() ? Precision::fp32 : parse_precision(precision),
-  };
+namespace {
+
+// A number greater than 0 and at most 1.
+double json_share(const json &value, const std::string &name) {
+  if (!value.is_number() || !(value.get<double>() > 0.0) ||
+      value.get<double>() > 1.0)
+    throw std::invalid_argument(name + " must be greater than 0 and at most 1");
+  return value.get<double>();
+}
+
+} // namespace
+
+EngineConfig load_engine_config(const Path &path) {
+  EngineConfig config;
+  try {
+    std::ifstream file(path);
+    if (!file)
+      throw std::runtime_error("cannot open file");
+    const auto root = json::parse(file);
+    if (!root.is_object())
+      throw std::invalid_argument("expected a JSON object");
+    reject_unknown(root, "",
+                   {"model_name", "confidence_threshold", "nms_threshold",
+                    "input_size", "precision"});
+
+    const auto &model_name = field(root, "", "model_name");
+    if (!model_name.is_string() || model_name.get<std::string>().empty())
+      throw std::invalid_argument("model_name must be a file name");
+
+    config = {
+        (config::models_dir() / model_name.get<std::string>()).string(),
+        json_share(field(root, "", "confidence_threshold"),
+                   "confidence_threshold"),
+        json_share(field(root, "", "nms_threshold"), "nms_threshold"),
+        positive_json_int(field(root, "", "input_size"), "input_size"),
+    };
+    if (const auto precision = root.find("precision");
+        precision != root.end()) {
+      if (!precision->is_string())
+        throw std::invalid_argument("precision must be fp32, fp16 or int8");
+      config.precision = parse_precision(precision->get<std::string>());
+    }
+  } catch (const std::exception &error) {
+    throw std::runtime_error("Invalid inference file " + path.string() + ": " +
+                             error.what());
+  }
   if (!std::ifstream(config.model_path))
-    throw std::runtime_error("MODEL_PATH does not exist: " + config.model_path);
+    throw std::runtime_error("Model not found: " + config.model_path +
+                             ". Check model_name and MODELS_PATH.");
   return config;
 }
 

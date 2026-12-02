@@ -19,6 +19,10 @@ services:
         RERUN: ${RERUN:-ON}
     init: true
     restart: unless-stopped
+    # Where the volumes below are mounted. Wins over .env.
+    environment:
+      CONFIG_PATH: /opt/cam_node/config
+      MODELS_PATH: /opt/cam_node/models
     stop_grace_period: 30s
     # Detections are logged continuously; rotation caps disk use at about 50 MB.
     logging:
@@ -39,11 +43,11 @@ services:
         target: /dev/bus/usb
         bind:
           create_host_path: false
-      # Bind host ./models to /models; generated engines persist in ./models/.engines
+      # Bind host ./models to /opt/cam_node/models. Generated engines persist in ./models/.engines
       # across container removal and can be reused by containers sharing this directory.
       - type: bind
         source: ./models
-        target: /models
+        target: /opt/cam_node/models
         bind:
           create_host_path: false
       # Shared config files: streams, depth preset, ChArUco board and

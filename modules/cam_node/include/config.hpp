@@ -1,6 +1,6 @@
 // cam_node settings: config file paths, the settings structs and their loaders.
 // - Env vars come from .env through Compose. See .env.example.
-// - Files are in config/, mounted at config::DIR.
+// - Files are in config::dir(). Models are in config::models_dir().
 #pragma once
 
 #include "engines/tensorrt/tensorrt_builder.hpp"
@@ -14,20 +14,18 @@ using Path = std::filesystem::path;
 
 namespace config {
 
-// Path in the container. Compose mounts config/ here.
-inline const Path DIR = "/opt/cam_node/config";
-inline const Path STREAMS = DIR / "streams.json";
-inline const Path PRESETS_DIR = DIR / "presets";
-inline const Path DEPTH_PRESET =
-    PRESETS_DIR / "depth_high_accuracy_preset.json";
+// Config folder. CONFIG_PATH, default ./config.
+// - Compose sets it to /opt/cam_node/config, where config/ is mounted.
+Path dir();
+// Models folder. MODELS_PATH, default ./models.
+// - Compose sets it to /opt/cam_node/models, where models/ is mounted.
+Path models_dir();
 
-// Backend when ENGINE_BACKEND is unset: the one this build has.
-// - Not inline: the value differs between the two targets.
-#ifdef CAM_NODE_WITH_TENSORRT
-constexpr const char *DEFAULT_BACKEND = "tensorrt";
-#else
-constexpr const char *DEFAULT_BACKEND = "opencv_dnn";
-#endif
+inline Path streams() { return dir() / "streams.json"; }
+inline Path inference() { return dir() / "inference.json"; }
+inline Path depth_preset() {
+  return dir() / "presets" / "depth_high_accuracy_preset.json";
+}
 
 } // namespace config
 
@@ -45,8 +43,8 @@ struct StreamConfig {
   std::string format; // SDK format name, such as "RGB8" or "Z16".
 };
 
+// From the inference file. The backend follows the build.
 struct EngineConfig {
-  std::string backend;
   std::string model_path;
   double confidence_threshold;
   double nms_threshold;
@@ -82,30 +80,22 @@ struct CalibrationThresholds {
   double max_corner_shift_px = 1.0;
 };
 
-// Settings from env vars.
-// - Every function throws std::runtime_error naming the variable that is
-//   missing or invalid. An empty value counts as missing.
-
 /// Camera settings. serial is CAMERA_SERIAL, empty to use the only camera.
 CameraConfig load_camera_config();
 
 /// MANAGER_HOST, optional. MANAGER_PORT, required with a host.
 TelegramConfig load_telegram_config();
 
-/// Engine settings. ENGINE_BACKEND is optional, default_backend if unset.
-/// - The default argument is evaluated in the caller, so it follows the
-///   caller's build.
-EngineConfig load_engine_config(
-    const std::string &default_backend = config::DEFAULT_BACKEND);
-
-// Settings from files.
+// Throws std::runtime_error naming the file and the field if missing or
+// invalid, or if the model file does not exist.
+EngineConfig load_engine_config(const Path &path = config::inference());
 
 /// @brief Color and depth streams, always both, color first.
 /// @param path Streams file. Tests pass their own.
 /// @throws std::runtime_error naming the file and the field if missing or
 /// invalid.
 std::vector<StreamConfig>
-load_stream_configs(const Path &path = config::STREAMS);
+load_stream_configs(const Path &path = config::streams());
 
 /// @brief ChArUco board from JSON.
 /// @details Fields: rows, columns, square_size_m, marker_size_m, dictionary.
