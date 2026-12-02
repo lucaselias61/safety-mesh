@@ -11,8 +11,12 @@ namespace comm {
 // Bump when the datagram layout changes incompatibly.
 inline constexpr std::uint32_t kProtocolVersion = 1;
 
-// Stay below a typical 1500-byte Ethernet MTU to avoid IP fragmentation.
-inline constexpr std::size_t kMaxDatagramSize = 1400;
+// Max datagram size, CRC included.
+//
+// - Above the 1500-byte MTU, so the kernel fragments and reassembles it.
+// - Fine on one host. Across a real network one lost fragment drops it all.
+// - Size receive buffers with this, or larger frames come back as Truncated.
+inline constexpr std::size_t kMaxDatagramSize = 8192;
 
 // Datagram layout: [protobuf payload][CRC-32 of payload, 4 bytes big-endian].
 inline constexpr std::size_t kChecksumSize = 4;

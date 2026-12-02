@@ -25,8 +25,12 @@ No application logic lives here.
 [ protobuf payload ][ CRC-32 of payload, 4 bytes big-endian ]
 ```
 
-- Default cap at 1400 bytes (`comm::kMaxDatagramSize`) to avoid IP fragmentation. check MTU (maximum transmission unit) for 
-increased Datagram size
+- Cap at 8192 bytes (`comm::kMaxDatagramSize`). About 25 people with 17
+  keypoints each.
+- Above the 1500-byte MTU, so IP fragments the datagram. Fine on one host.
+  Across a real network one lost fragment drops the whole datagram.
+- Receive buffers must be at least `kMaxDatagramSize`, or `receive` returns
+  `Truncated`.
 - `decode` checks length, CRC, parse, then `protocol_version`. Drop anything
   that fails.
 - Sequence and timestamp checks are the receiver's job. Missing or stale
