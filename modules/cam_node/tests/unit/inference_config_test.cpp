@@ -23,7 +23,7 @@ int failures = 0;
 
 const Path dir = std::filesystem::temp_directory_path();
 const Path path = dir / "inference_config_test.json";
-// Stands in for the model in MODELS_PATH. Only its existence is checked.
+// Stands in for the model in MODELS_DIR. Only its existence is checked.
 const Path model = dir / "inference_config_test.onnx";
 
 std::string with_model(const std::string &rest) {
@@ -62,23 +62,23 @@ void test_precision_default() {
 }
 
 void test_dirs_from_env() {
-  unsetenv("CONFIG_PATH");
+  unsetenv("CONFIG_DIR");
   CHECK(config::dir() == "./config");
   CHECK(config::inference() == "./config/inference.json");
-  setenv("CONFIG_PATH", "/etc/cam_node", 1);
+  setenv("CONFIG_DIR", "/etc/cam_node", 1);
   CHECK(config::dir() == "/etc/cam_node");
   // Empty counts as unset.
-  setenv("CONFIG_PATH", "", 1);
+  setenv("CONFIG_DIR", "", 1);
   CHECK(config::dir() == "./config");
-  unsetenv("CONFIG_PATH");
+  unsetenv("CONFIG_DIR");
 
-  unsetenv("MODELS_PATH");
+  unsetenv("MODELS_DIR");
   CHECK(config::models_dir() == "./models");
-  setenv("MODELS_PATH", dir.c_str(), 1);
+  setenv("MODELS_DIR", dir.c_str(), 1);
   CHECK(config::models_dir() == dir);
 }
 
-// The repo's inference file. Its model is not in MODELS_PATH, so only the
+// The repo's inference file. Its model is not in MODELS_DIR, so only the
 // model check may fail.
 void test_shipped_file() {
   try {
@@ -116,7 +116,7 @@ void test_invalid() {
           "nms_threshold": 0.45, "input_size": 640})",
       R"({"model_name": 1, "confidence_threshold": 0.25,
           "nms_threshold": 0.45, "input_size": 640})",
-      // Model not in MODELS_PATH.
+      // Model not in MODELS_DIR.
       R"({"model_name": "missing.onnx", "confidence_threshold": 0.25,
           "nms_threshold": 0.45, "input_size": 640})",
   };
@@ -138,7 +138,7 @@ void test_missing_file() {
 
 int main() {
   std::ofstream(model) << "model";
-  test_dirs_from_env(); // Leaves MODELS_PATH at dir.
+  test_dirs_from_env(); // Leaves MODELS_DIR at dir.
   test_valid();
   test_precision_default();
   test_shipped_file();

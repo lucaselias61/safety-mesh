@@ -14,10 +14,10 @@ using Path = std::filesystem::path;
 
 namespace config {
 
-// Config folder. CONFIG_PATH, default ./config.
+// Config folder. CONFIG_DIR, default ./config.
 // - Compose sets it to /opt/cam_node/config, where config/ is mounted.
 Path dir();
-// Models folder. MODELS_PATH, default ./models.
+// Models folder. MODELS_DIR, default ./models.
 // - Compose sets it to /opt/cam_node/models, where models/ is mounted.
 Path models_dir();
 

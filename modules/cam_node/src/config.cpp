@@ -66,12 +66,12 @@ int positive_int(const std::string &name) {
 namespace config {
 
 Path dir() {
-  const auto value = env("CONFIG_PATH");
+  const auto value = env("CONFIG_DIR");
   return value.empty() ? "./config" : value;
 }
 
 Path models_dir() {
-  const auto value = env("MODELS_PATH");
+  const auto value = env("MODELS_DIR");
   return value.empty() ? "./models" : value;
 }
 
@@ -215,7 +215,7 @@ EngineConfig load_engine_config(const Path &path) {
   }
   if (!std::ifstream(config.model_path))
     throw std::runtime_error("Model not found: " + config.model_path +
-                             ". Check model_name and MODELS_PATH.");
+                             ". Check model_name and MODELS_DIR.");
   return config;
 }
 

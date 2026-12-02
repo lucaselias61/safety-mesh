@@ -12,8 +12,8 @@ as unset. A missing or invalid one stops `run` with its name.
 
 | Variable | Meaning |
 | --- | --- |
-| `CONFIG_PATH` | Optional. Folder with the config files. Default `./config`. |
-| `MODELS_PATH` | Optional. Folder with the models. Default `./models`. |
+| `CONFIG_DIR` | Optional. Folder with the config files. Default `./config`. |
+| `MODELS_DIR` | Optional. Folder with the models. Default `./models`. |
 
 - Relative paths resolve from the working directory. Natively, run from `modules/cam_node`.
 - Compose sets them to `/opt/cam_node/config` and `/opt/cam_node/models`, where it mounts the two folders. These win over `.env`.
@@ -43,7 +43,7 @@ file serves all cameras. Color and depth always both stream.
 | `width`, `height` | Positive integers. Stream size in pixels. |
 | `fps` | Positive integer. Stream rate. |
 
-- `run` and the live test load it from `CONFIG_PATH/streams.json`.
+- `run` and the live test load it from `CONFIG_DIR/streams.json`.
 - Every field is required. Unknown fields are rejected, they are usually typos.
 - Detection needs color in `RGB8` or `BGR8`.
 - Keep the depth fps equal to color's, or framesets miss a stream.
@@ -67,13 +67,13 @@ The backend follows the build: TensorRT in a TensorRT build, else OpenCV DNN.
 
 | Field | Meaning |
 | --- | --- |
-| `model_name` | Model file in `MODELS_PATH`. |
+| `model_name` | Model file in `MODELS_DIR`. |
 | `confidence_threshold` | Person score threshold, greater than 0 and at most 1. |
 | `nms_threshold` | Overlap threshold for removing duplicate boxes, greater than 0 and at most 1. |
 | `input_size` | Positive integer, square model input size. |
 | `precision` | Optional: `fp32` (default), `fp16` or `int8`. Precision TensorRT computes in when it builds an engine from ONNX. `opencv_dnn` accepts only `fp32`. See [inference](inference.md#precision). |
 
-- `run` loads it from `CONFIG_PATH/inference.json`.
+- `run` loads it from `CONFIG_DIR/inference.json`.
 - Unknown fields are rejected, they are usually typos.
 
 See [inference](inference.md) for model and backend requirements.
@@ -89,7 +89,7 @@ See [inference](inference.md) for model and backend requirements.
 
 [`presets/depth_high_accuracy_preset.json`](../config/presets/depth_high_accuracy_preset.json) sets the depth sensor's stereo matching. Same values as Intel's High Accuracy preset in librealsense 2.58.4.
 
-- `run` loads it from `CONFIG_PATH/presets/depth_high_accuracy_preset.json` every time streaming starts. `calibrate` does not.
+- `run` loads it from `CONFIG_DIR/presets/depth_high_accuracy_preset.json` every time streaming starts. `calibrate` does not.
 - Same layout as a RealSense Viewer export. To tune, export from the Viewer and replace the file.
 - `//` and `/* */` comments are allowed.
 - Missing keys keep the camera's current values.

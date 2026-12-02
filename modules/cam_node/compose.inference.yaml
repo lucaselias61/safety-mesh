@@ -21,8 +21,8 @@ services:
     restart: unless-stopped
     # Where the volumes below are mounted. Wins over .env.
     environment:
-      CONFIG_PATH: /opt/cam_node/config
-      MODELS_PATH: /opt/cam_node/models
+      CONFIG_DIR: /opt/cam_node/config
+      MODELS_DIR: /opt/cam_node/models
     stop_grace_period: 30s
     # Detections are logged continuously; rotation caps disk use at about 50 MB.
     logging:

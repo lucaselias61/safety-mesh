@@ -129,7 +129,7 @@ use the [one-off commands](#one-off-commands), e.g.
 
 ## Model and engine storage
 
-The host `models/` directory is mounted at `/opt/cam_node/models` (`MODELS_PATH`) and must be writable by the
+The host `models/` directory is mounted at `/opt/cam_node/models` (`MODELS_DIR`) and must be writable by the
 container. With `tensorrt`, `model_name` in `config/inference.json` names the
 **ONNX source**, and `cam_node` builds and caches the engine as in native execution
 ([GPU acceleration](inference.md#gpu-acceleration)).
