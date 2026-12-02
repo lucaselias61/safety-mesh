@@ -110,12 +110,17 @@ world_pose::Result calibrate(const Options &options) {
       const auto color = frames.get_color_frame();
       if (!color)
         continue;
-      if (!estimator)
-        estimator.emplace(board,
-                          color.get_profile()
+      if (!estimator) {
+        const auto intr = color.get_profile()
                               .as<rs2::video_stream_profile>()
-                              .get_intrinsics(),
-                          thresholds);
+                              .get_intrinsics();
+        // fx and fy in pixels, to size the board for the camera distance.
+        fmt::print("Color intrinsics {}x{}: fx {:.1f}, fy {:.1f}, ppx {:.1f}, "
+                   "ppy {:.1f}\n",
+                   intr.width, intr.height, intr.fx, intr.fy, intr.ppx,
+                   intr.ppy);
+        estimator.emplace(board, intr, thresholds);
+      }
       if (!estimator->add(color_image(color)))
         ++skipped;
       // \033[K clears what is left of a longer earlier line.
