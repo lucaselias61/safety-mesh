@@ -2,7 +2,7 @@
 # with build.target. BuildKit builds only the stages it needs.
 # - build-base: compilers and RealSense from source. Shared by both backends.
 # - build-cpu, build-gpu: cam_node with or without TensorRT.
-# - test-base, test, test-runner: unit and live tests. Not part of any image.
+# - test-base, test, test-runner: unit and live tests, clang-tidy. Not part of any image.
 # - runtime-base: runtime libraries. Shared by both backends.
 # - runtime-cpu, runtime-gpu: final images. runtime-gpu adds the CUDA and TensorRT runtime.
 # - The GPU driver comes from the host through the NVIDIA Container Toolkit.
@@ -130,6 +130,17 @@ RUN --mount=type=cache,id=cam-node-build-gpu,target=/src/cam_node/build,sharing=
 # - Live tests are compiled too, as a compile check. Only test-runner runs them.
 FROM build-base AS test-base
 
+# clang-tidy for the test stage, same major version as prek.toml.
+# - A PyPI wheel: Ubuntu 24.04 ships only clang-tidy 18.
+# - Installed before the sources, so a source change does not download it again.
+ARG CLANG_TIDY_VERSION=23.1.6
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/clang-tidy \
+    && /opt/clang-tidy/bin/pip install --no-cache-dir "clang-tidy==${CLANG_TIDY_VERSION}" \
+    && ln -s /opt/clang-tidy/bin/clang-tidy /usr/local/bin/clang-tidy
+
 COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
@@ -139,17 +150,31 @@ COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
 
 
-# Unit tests during the build. A failing test fails the build.
+# Unit tests and clang-tidy during the build. A failing test or any clang-tidy
+# warning fails the build.
 # Run with scripts/test.sh. docker compose build never builds this stage.
 # - Builds every target, so cam_node gets a compile check too.
+# - clang-tidy checks every src/ file in the compile database. Files this build
+#   skips, TensorRT and the Rerun viewer, are not checked.
 # - Unchanged inputs skip the step as CACHED, which means it passed before.
 FROM test-base AS test
 
+# Contents of the repo's root .clang-tidy, outside this build context.
+# scripts/test.sh passes it.
+ARG CLANG_TIDY_CONFIG
 RUN --mount=type=cache,id=cam-node-build-test,target=/src/cam_node/build,sharing=locked \
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTENSORRT=OFF \
+    test -n "${CLANG_TIDY_CONFIG}" \
+        || { echo "CLANG_TIDY_CONFIG not set. Run scripts/test.sh." >&2; exit 1; } \
+    && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTENSORRT=OFF \
         -DCAM_NODE_RERUN=OFF -DCAM_NODE_BUILD_TESTS=ON -DCAM_NODE_LIVE_TESTS=ON \
+        -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     && cmake --build build --parallel "${BUILD_JOBS}" \
-    && ctest --test-dir build -LE live --output-on-failure
+    && ctest --test-dir build -LE live --output-on-failure \
+    && sed -n 's|.*"file": "\(/src/cam_node/src/[^"]*\.cpp\)".*|\1|p' \
+        build/compile_commands.json \
+    | sort -u \
+    | xargs -P "${BUILD_JOBS}" -n 1 clang-tidy -p build --quiet \
+        --config="${CLANG_TIDY_CONFIG}" --warnings-as-errors='*'
 
 
 # Unit and live tests when the container runs. Used by compose.test.yaml.

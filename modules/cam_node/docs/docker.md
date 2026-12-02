@@ -242,8 +242,11 @@ Docker, including macOS:
 - The stage builds on `build-base` without Rerun, so Arrow is not compiled. It
   builds every target, live tests included, so everything gets a compile check.
   It runs `ctest -LE live`.
-- A failing test fails the build. The stage is never saved as an image, and
-  `docker compose build` skips it.
+- Then it runs clang-tidy 23 with the repo's root `.clang-tidy` on every `src/`
+  file this build compiles. TensorRT and the Rerun viewer are not compiled
+  here, so not checked.
+- A failing test or any clang-tidy warning fails the build. The stage is never
+  saved as an image, and `docker compose build` skips it.
 - Changed files recompile incrementally from a BuildKit cache.
 - With unchanged sources the test step shows `CACHED`, meaning it passed before.
   Run `./scripts/test.sh --no-cache-filter test` to run it again.
@@ -261,8 +264,8 @@ docker compose -f compose.test.yaml run --rm test-cam-node-unit   # ctest -LE li
 docker compose -f compose.test.yaml run --rm test-cam-node-live   # ctest -L live
 ```
 
-`scripts/test.sh` runs the same unit tests during the build and leaves no image
-behind, so it suits development and CI.
+`scripts/test.sh` runs the same unit tests during the build, plus clang-tidy,
+and leaves no image behind, so it suits development and CI.
 
 ### Live tests
 
