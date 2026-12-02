@@ -2,15 +2,17 @@
 """Records RealSense color and depth to .rrd (Rerun), .db3 or .bag.
 
     pip install pyrealsense2==2.58.* rerun-sdk==0.43.1
-    python3 tools/rec_stream.py --out rec/ [--env .env] [--duration 30]
+    python3 tools/rec_stream.py --out rec/ [--streams config/streams.json] [--duration 30]
     rerun rec/<serial>_<UTC start>.rrd
 
 - --out without a suffix is a directory.
-- Streams and serial from cam_node's .env, like cam_node run. Defaults without one.
+- Streams from cam_node's config/streams.json, like cam_node run.
+- Serial from --serial, else CAMERA_SERIAL in cam_node's .env, else the only camera.
 - .db3/.bag need no rerun-sdk. PyPI wheels write only .db3.
 """
 
 import argparse
+import json
 import signal
 import sys
 import time
@@ -31,12 +33,10 @@ RERUN_SUFFIX = ".rrd"
 SDK_SUFFIXES = (".db3", ".bag")
 DEFAULT_SUFFIX = RERUN_SUFFIX
 
-DEFAULT_ENV = Path(__file__).resolve().parent.parent / ".env"
-# Same as .env.example.
-DEFAULT_SETTINGS = {
-    "COLOR_FORMAT": "RGB8", "COLOR_WIDTH": "640", "COLOR_HEIGHT": "480", "COLOR_FPS": "15",
-    "DEPTH_FORMAT": "Z16", "DEPTH_WIDTH": "640", "DEPTH_HEIGHT": "480", "DEPTH_FPS": "15",
-}
+MODULE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_ENV = MODULE_DIR / ".env"
+DEFAULT_STREAMS = MODULE_DIR / "config" / "streams.json"
+STREAM_FIELDS = ("format", "width", "height", "fps")
 STREAM_TYPES = {"color": rs.stream.color, "depth": rs.stream.depth}
 
 # Same as APP_ID in rerun/tools/blueprint.py, so its layout applies.
@@ -60,8 +60,10 @@ def parse_args():
     parser.add_argument("--out", required=True, type=Path,
                         help="output directory, or a file path ending in .rrd, .db3 or .bag")
     parser.add_argument("--serial", help="camera serial")
+    parser.add_argument("--streams", type=Path, default=DEFAULT_STREAMS,
+                        help="cam_node streams file (default modules/cam_node/config/streams.json)")
     parser.add_argument("--env", type=Path, default=DEFAULT_ENV,
-                        help="cam_node .env with the stream settings (default modules/cam_node/.env)")
+                        help="cam_node .env with CAMERA_SERIAL (default modules/cam_node/.env)")
     parser.add_argument("--duration", type=float, default=0,
                         help="seconds to record, 0 = until Ctrl+C (default)")
     return parser.parse_args()
@@ -79,20 +81,19 @@ def read_env(path):
     return values
 
 
-def load_camera_config(path):
-    # Same settings as cam_node run. Empty values keep the defaults.
-    found = read_env(path) if path.exists() else {}
-    env = {**DEFAULT_SETTINGS, **{key: value for key, value in found.items() if value}}
-    streams = {}
+def env_serial(path):
+    # CAMERA_SERIAL from cam_node's .env. Empty if the file or value is missing.
+    return read_env(path).get("CAMERA_SERIAL", "") if path.exists() else ""
+
+
+def load_streams(path):
+    # Same file and fields as cam_node run. Full checks are cam_node's.
+    streams = json.loads(path.read_text())
     for name in STREAM_TYPES:
-        prefix = name.upper()
-        streams[name] = {
-            "format": env[f"{prefix}_FORMAT"],
-            "width": int(env[f"{prefix}_WIDTH"]),
-            "height": int(env[f"{prefix}_HEIGHT"]),
-            "fps": int(env[f"{prefix}_FPS"]),
-        }
-    return {"serial": env.get("CAMERA_SERIAL", ""), "streams": streams}
+        missing = [field for field in STREAM_FIELDS if field not in streams.get(name, {})]
+        if missing:
+            raise ValueError(f"{path}: {name} misses {', '.join(missing)}")
+    return streams
 
 
 def connected_serials():
@@ -222,12 +223,12 @@ def rerun_writer(path, serial, profile):
 
 def main():
     args = parse_args()
-    camera = load_camera_config(args.env)
-    serial = select_serial(args.serial, camera.get("serial", ""))
+    streams = load_streams(args.streams)
+    serial = select_serial(args.serial, env_serial(args.env))
     path = output_path(args.out, serial)
     if path.suffix == RERUN_SUFFIX and rr is None:
         raise ValueError("pip install rerun-sdk for .rrd, or use --out with .db3.")
-    config, enabled = build_config(serial, camera["streams"], path)
+    config, enabled = build_config(serial, streams, path)
 
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)

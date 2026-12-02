@@ -1,17 +1,10 @@
 #pragma once
 
+#include "config.hpp"
+
 #include <librealsense2/rs.hpp>
 #include <string>
 #include <vector>
-
-struct StreamConfig {
-
-  std::string name;
-  int width;
-  int height;
-  int fps;
-  std::string format;
-};
 
 class StreamProfile : rs2::stream_profile {
 public:

@@ -46,8 +46,8 @@ services:
         target: /models
         bind:
           create_host_path: false
-      # Shared config files (ChArUco board, calibration thresholds), for the
-      # calibrate command. The whole folder, so new files need no new mount.
+      # Shared config files: streams, depth preset, ChArUco board and
+      # calibration thresholds. The whole folder, so new files need no new mount.
       - type: bind
         source: ./config
         target: /opt/cam_node/config

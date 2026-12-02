@@ -41,10 +41,10 @@ Finds where the camera sits in the world frame from the ChArUco board in view.
 The board file is described in [configuration](configuration.md#charuco-board).
 
 ```sh
-./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json
-./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --frames 60 --timeout 60
-./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --out calibration/233322245.json
-./bin/cam_node calibrate --serial 233322245 --board config/charuco/board.json --thresholds config/charuco/thresholds.json
+./bin/cam_node calibrate --serial 233322245 --board config/calibration/charuco.json
+./bin/cam_node calibrate --serial 233322245 --board config/calibration/charuco.json --frames 60 --timeout 60
+./bin/cam_node calibrate --serial 233322245 --board config/calibration/charuco.json --out calibration/233322245.json
+./bin/cam_node calibrate --serial 233322245 --board config/calibration/charuco.json --thresholds config/calibration/thresholds.json
 ```
 
 - Streams only color, at the camera's highest resolution in RGB8 or BGR8, at
@@ -119,7 +119,7 @@ RealSense recording file. It runs on the host in a Python venv, not in the image
 python3 -m venv .venv && . .venv/bin/activate
 pip install "pyrealsense2==2.58.*"   # match REALSENSE_VERSION in the Dockerfile
 python3 tools/rec_stream.py --out recordings/
-python3 tools/rec_stream.py --out recordings/ --env .env --duration 30
+python3 tools/rec_stream.py --out recordings/ --duration 30
 python3 tools/rec_stream.py --out take1.db3 --serial 233322245
 ```
 
@@ -128,11 +128,10 @@ python3 tools/rec_stream.py --out take1.db3 --serial 233322245
   `233322245_20261124T154210Z.db3`. An existing file is not overwritten.
 - `.db3` is rosbag2. The PyPI wheels are built with rosbag2 and record only
   to `.db3`. `.bag` (rosbag1) is for SDK builds without rosbag2.
-- `--env` (default `modules/cam_node/.env`) gives the stream settings `run`
-  uses: `COLOR_*` and `DEPTH_*`. Without the file,
-  depth Z16 and color RGB8 at 640x480 and 15 fps are recorded.
-- The camera is `--serial`, else `CAMERA_SERIAL` in `--env`, else the only
-  connected camera.
+- `--streams` (default `modules/cam_node/config/streams.json`) gives the
+  stream settings `run` uses.
+- The camera is `--serial`, else `CAMERA_SERIAL` in `--env` (default
+  `modules/cam_node/.env`), else the only connected camera.
 - `--duration` (default 0) stops after that many seconds. 0 records until
   Ctrl+C. SIGTERM also stops it.
 - The file keeps raw Z16 depth, color, timestamps, intrinsics and depth scale.

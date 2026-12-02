@@ -34,6 +34,7 @@ add_library(cam_node_core STATIC
     src/preset.cpp
     src/frames.cpp
     src/geometry.cpp
+    src/config.cpp
     src/utils.cpp
 )
 target_compile_features(cam_node_core PUBLIC cxx_std_17)
@@ -51,7 +52,7 @@ target_compile_features(cam_node_world_pose PUBLIC cxx_std_17)
 set_target_properties(cam_node_world_pose PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(cam_node_world_pose PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(cam_node_world_pose
-    PUBLIC realsense2::realsense2 opencv_core
+    PUBLIC cam_node_core realsense2::realsense2 opencv_core
     PRIVATE nlohmann_json::nlohmann_json opencv_calib3d opencv_aruco
 )
 

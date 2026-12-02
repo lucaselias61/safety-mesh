@@ -2,7 +2,8 @@
 
 `cam_node run` reads its camera and engine settings from env vars. Compose passes
 them from `.env`. Start from [`.env.example`](../.env.example). Natively, load it
-into the shell with `set -a; . ./.env; set +a`.
+into the shell with `set -a; . ./.env; set +a`. Stream settings are in a
+[file](#streams), not env vars.
 
 All variables below are required unless stated otherwise. An empty value counts
 as unset. A missing or invalid one stops `run` with its name.
@@ -13,12 +14,31 @@ as unset. A missing or invalid one stops `run` with its name.
 | --- | --- |
 | `CAMERA_SERIAL` | Optional. Camera serial. Empty: the only connected camera. |
 | `CAMERA_ENABLED` | `true` or `false`. `false` exits without opening the camera. |
-| `COLOR_FORMAT`, `DEPTH_FORMAT` | SDK format name, such as `RGB8` or `Z16`. Color and depth always both stream. |
-| `COLOR_WIDTH`, `COLOR_HEIGHT`, `COLOR_FPS` | Positive integers. Color stream size and rate. |
-| `DEPTH_WIDTH`, `DEPTH_HEIGHT`, `DEPTH_FPS` | Positive integers. Depth stream size and rate. Keep the FPS equal to color's. |
 
-Detection needs color in `RGB8` or `BGR8`. Use profiles reported by the
-[streams command](usage.md#list-stream-profiles).
+## Streams
+
+[`streams.json`](../config/streams.json) sets the color and depth streams. One
+file serves all cameras. Color and depth always both stream.
+
+```json
+{
+  "color": {"format": "RGB8", "width": 640, "height": 480, "fps": 15},
+  "depth": {"format": "Z16", "width": 640, "height": 480, "fps": 15}
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `format` | SDK format name, such as `RGB8` or `Z16`. |
+| `width`, `height` | Positive integers. Stream size in pixels. |
+| `fps` | Positive integer. Stream rate. |
+
+- `run` and the live test load it from `/opt/cam_node/config/streams.json`.
+  Compose mounts `config/` there.
+- Every field is required. Unknown fields are rejected, they are usually typos.
+- Detection needs color in `RGB8` or `BGR8`.
+- Keep the depth fps equal to color's, or framesets miss a stream.
+- Use profiles reported by the [streams command](usage.md#list-stream-profiles).
 
 ## Engine
 
@@ -53,7 +73,7 @@ See [inference](inference.md) for model and backend requirements.
 
 ## ChArUco board
 
-[`charuco/board.json`](../config/charuco/board.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.
+[`calibration/charuco.json`](../config/calibration/charuco.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.
 
 | Field | Meaning |
 | --- | --- |
@@ -71,7 +91,7 @@ The board frame is the world frame: origin at the board's top-left corner, X alo
 
 ## Calibration thresholds
 
-[`charuco/thresholds.json`](../config/charuco/thresholds.json) sets how strict the `calibrate` command is. It is separate from the board file, so one board works with any tuning. Every field is optional and keeps its built-in default when missing. Without `--thresholds`, all defaults apply. An unknown field is an error, so a typo does not silently keep a default.
+[`calibration/thresholds.json`](../config/calibration/thresholds.json) sets how strict the `calibrate` command is. It is separate from the board file, so one board works with any tuning. Every field is optional and keeps its built-in default when missing. Without `--thresholds`, all defaults apply. An unknown field is an error, so a typo does not silently keep a default.
 
 | Field | Default | Meaning |
 | --- | --- | --- |

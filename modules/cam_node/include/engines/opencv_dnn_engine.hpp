@@ -1,7 +1,7 @@
 #pragma once
 
+#include "config.hpp"
 #include "engine.hpp"
-#include "utils.hpp"
 
 #include <opencv2/dnn.hpp>
 #include <opencv2/opencv.hpp>

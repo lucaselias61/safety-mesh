@@ -2,6 +2,7 @@
 #   cp .env.example .env
 #   docker compose up -d --build
 # - Camera and engine values come from .env. cam_node reads them as env vars.
+# - Streams come from modules/cam_node/config/streams.json, for every camera.
 # - INFERENCE in .env picks the cpu or gpu image.
 # - Stop the module composes first, the container names are the same.
 name: safety-mesh

@@ -1,0 +1,14 @@
+{
+  "color": {
+    "format": "RGB8",
+    "width": 640,
+    "height": 480,
+    "fps": 15
+  },
+  "depth": {
+    "format": "Z16",
+    "width": 640,
+    "height": 480,
+    "fps": 15
+  }
+}

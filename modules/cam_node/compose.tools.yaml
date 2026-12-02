@@ -54,9 +54,9 @@ services:
       - --serial
       - ${CAMERA_SERIAL:-}
       - --board
-      - /opt/cam_node/config/charuco/board.json
+      - /opt/cam_node/config/calibration/charuco.json
       - --thresholds
-      - /opt/cam_node/config/charuco/thresholds.json
+      - /opt/cam_node/config/calibration/thresholds.json
       - --out
       - /opt/cam_node/calibration/${CAMERA_SERIAL:-}.json
     volumes:

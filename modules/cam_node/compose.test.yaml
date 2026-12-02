@@ -30,10 +30,6 @@ services:
   test-cam-node-live:
     <<: *test-runner
     command: ["ctest", "--test-dir", "build", "-L", "live", "--output-on-failure"]
-    # Stream settings, the same env vars cam_node run reads.
-    env_file:
-      - path: .env
-        required: false
     # Same USB access as compose.inference.yaml.
     device_cgroup_rules:
       - 'c 189:* rwm'
@@ -43,7 +39,7 @@ services:
         target: /dev/bus/usb
         bind:
           create_host_path: false
-      # Every camera config. Each camera uses <serial>.json.
+      # Stream settings in streams.json, the same file cam_node run reads.
       - type: bind
         source: ./config
         target: /opt/cam_node/config

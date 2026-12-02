@@ -2,16 +2,13 @@
 // - Can hold depth parameters and sensor controls, color included.
 #pragma once
 
+#include "config.hpp"
+
 #include <librealsense2/rs.hpp>
 
-#include <filesystem>
 #include <string>
 
 namespace preset {
-
-// Path in the container. Compose mounts config/ at /opt/cam_node/config.
-inline const std::filesystem::path DEPTH_PRESET_PATH =
-    "/opt/cam_node/config/presets/depth_high_accuracy_preset.json";
 
 // Returns the preset as plain JSON, comments removed.
 //
@@ -22,7 +19,7 @@ std::string parse(const std::string &text);
 
 // Returns the preset file as plain JSON.
 // Throws std::runtime_error if the file is missing or invalid.
-std::string read(const std::filesystem::path &path);
+std::string read(const Path &path);
 
 // Loads the preset into the camera.
 //

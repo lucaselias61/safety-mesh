@@ -6,7 +6,7 @@ RealSense also has a ROS wrapper, but for simplicity we use direct communication
 
 ## Streams and formats
 
-Available streams depend on the device. The example configuration uses:
+Available streams depend on the device. [`config/streams.json`](../config/streams.json) uses:
 
 | Stream | Format | Purpose |
 | --- | --- | --- |

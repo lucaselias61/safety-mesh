@@ -15,6 +15,13 @@ target_compile_definitions(cam_node_preset_test PRIVATE
     CAM_NODE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../config")
 add_test(NAME cam_node_preset COMMAND cam_node_preset_test)
 
+# Reads config/streams.json and temporary files.
+add_executable(cam_node_streams_test streams_test.cpp)
+target_link_libraries(cam_node_streams_test PRIVATE cam_node_core)
+target_compile_definitions(cam_node_streams_test PRIVATE
+    CAM_NODE_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../config")
+add_test(NAME cam_node_streams COMMAND cam_node_streams_test)
+
 # Makes its own depth frames with a librealsense software device.
 add_executable(cam_node_geometry_test geometry_test.cpp)
 target_link_libraries(cam_node_geometry_test PRIVATE cam_node_core)

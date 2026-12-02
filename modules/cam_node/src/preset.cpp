@@ -21,7 +21,7 @@ std::string parse(const std::string &text) {
   return json.dump();
 }
 
-std::string read(const std::filesystem::path &path) {
+std::string read(const Path &path) {
   std::ifstream file(path);
   if (!file)
     throw std::runtime_error("Preset not found: " + path.string());

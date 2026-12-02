@@ -79,10 +79,10 @@ StreamConfig highest_resolution_color(const Camera &camera) {
 /// time runs out, shutdown is requested, the camera or board moves or the
 /// estimate fails.
 world_pose::Result calibrate(const Options &options) {
-  const auto board = world_pose::load_board(options.board);
+  const auto board = load_charuco_config(options.board);
   const auto thresholds = options.thresholds.empty()
-                              ? world_pose::Thresholds{}
-                              : world_pose::load_thresholds(options.thresholds);
+                              ? CalibrationThresholds{}
+                              : load_calibration_thresholds(options.thresholds);
   const auto camera = require_camera(options.serial);
   const auto color_config = highest_resolution_color(camera);
   Pipeline pipeline(camera, PipelineProfile::from_streams(camera.get_device(),

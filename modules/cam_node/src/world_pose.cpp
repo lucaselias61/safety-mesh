@@ -40,26 +40,6 @@ int dictionary_id(const std::string &name) {
   return id->second;
 }
 
-void validate(const Board &board) {
-  if (board.rows < 2 || board.columns < 2)
-    throw std::invalid_argument("rows and columns must be at least 2");
-  if (!(board.square_size > 0) || !(board.marker_size > 0))
-    throw std::invalid_argument("square and marker size must be positive");
-  if (board.marker_size >= board.square_size)
-    throw std::invalid_argument("marker must be smaller than the square");
-  dictionary_id(board.dictionary);
-}
-
-void validate(const Thresholds &thresholds) {
-  for (const double share : {thresholds.min_corner_share_per_frame,
-                             thresholds.min_frame_share_per_corner,
-                             thresholds.min_corners_share_to_solve})
-    if (!(share > 0 && share <= 1))
-      throw std::invalid_argument("shares must be in (0, 1]");
-  if (!(thresholds.max_corner_shift_px > 0))
-    throw std::invalid_argument("max_corner_shift_px must be positive");
-}
-
 // Coefficients in OpenCV order k1 k2 p1 p2 k3.
 cv::Vec<double, 5> distortion(const rs2_intrinsics &intrinsics) {
   switch (intrinsics.model) {
@@ -81,54 +61,6 @@ cv::Vec<double, 5> distortion(const rs2_intrinsics &intrinsics) {
 }
 
 } // namespace
-
-Board load_board(const std::string &path) {
-  try {
-    std::ifstream file(path);
-    if (!file)
-      throw std::runtime_error("cannot open file");
-    const auto json = nlohmann::json::parse(file);
-    Board board{json.at("rows").get<int>(), json.at("columns").get<int>(),
-                json.at("square_size_m").get<float>(),
-                json.at("marker_size_m").get<float>(),
-                json.at("dictionary").get<std::string>()};
-    validate(board);
-    return board;
-  } catch (const std::exception &error) {
-    throw std::runtime_error("Invalid board file " + path + ": " +
-                             error.what());
-  }
-}
-
-Thresholds load_thresholds(const std::string &path) {
-  try {
-    std::ifstream file(path);
-    if (!file)
-      throw std::runtime_error("cannot open file");
-    const auto json = nlohmann::json::parse(file);
-    if (!json.is_object())
-      throw std::invalid_argument("expected a JSON object");
-    Thresholds thresholds;
-    const std::map<std::string, double *> fields = {
-        {"min_corner_share_per_frame", &thresholds.min_corner_share_per_frame},
-        {"min_frame_share_per_corner", &thresholds.min_frame_share_per_corner},
-        {"min_corners_share_to_solve", &thresholds.min_corners_share_to_solve},
-        {"max_corner_shift_px", &thresholds.max_corner_shift_px},
-    };
-    for (const auto &[key, value] : json.items()) {
-      const auto field = fields.find(key);
-      // Unknown keys are usually typos, which would silently keep a default.
-      if (field == fields.end())
-        throw std::invalid_argument("unknown field " + key);
-      *field->second = value.get<double>();
-    }
-    validate(thresholds);
-    return thresholds;
-  } catch (const std::exception &error) {
-    throw std::runtime_error("Invalid thresholds file " + path + ": " +
-                             error.what());
-  }
-}
 
 void save_result(const Result &result, const std::string &path) {
   const std::time_t seconds =
@@ -161,12 +93,12 @@ void save_result(const Result &result, const std::string &path) {
     throw std::runtime_error("Cannot write " + path);
 }
 
-Estimator::Estimator(const Board &board, const rs2_intrinsics &color,
-                     const Thresholds &thresholds)
+Estimator::Estimator(const CharucoConfig &board, const rs2_intrinsics &color,
+                     const CalibrationThresholds &thresholds)
     : thresholds_(thresholds), size_(color.width, color.height),
       camera_matrix_(color.fx, 0, color.ppx, 0, color.fy, color.ppy, 0, 0, 1),
       distortion_(distortion(color)) {
-  validate(board);
+  validate_charuco_config(board);
   dictionary_ =
       cv::aruco::getPredefinedDictionary(dictionary_id(board.dictionary));
   board_ = cv::aruco::CharucoBoard::create(board.columns, board.rows,

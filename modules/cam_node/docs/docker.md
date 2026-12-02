@@ -122,7 +122,8 @@ Relative paths resolve from the compose files' directory. All commands below
 assume `CAMERA_SERIAL` is exported as shown above. An older `.env` must drop its
 `COMPOSE_FILE` line, the files it names are gone.
 
-Set `COLOR_*` and `DEPTH_*` to profiles the camera supports. To inspect them,
+Set the streams in [`config/streams.json`](../config/streams.json) to profiles
+the camera supports. To inspect them,
 use the [one-off commands](#one-off-commands), e.g.
 `docker compose -f compose.tools.yaml run --rm cli streams --serial <serial>`.
 
@@ -199,8 +200,8 @@ CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate 
 ```
 
 - Stop the cam-node containers first. A camera opens only once.
-- Reads the board from `config/charuco/board.json` and the thresholds from
-  `config/charuco/thresholds.json`. Edits apply on the next run, with no rebuild.
+- Reads the board from `config/calibration/charuco.json` and the thresholds from
+  `config/calibration/thresholds.json`. Edits apply on the next run, with no rebuild.
 - Keep the board still until every camera is done, so all share one world frame.
 - A camera that fails keeps its older file. `calibrate-all.sh` lists failed
   serials and exits non-zero.
@@ -270,7 +271,7 @@ and leaves no image behind, so it suits development and CI.
 ### Live tests
 
 `cam_pipeline_test` checks every connected camera, one after another, with the
-stream settings from `.env` (`COLOR_*`, `DEPTH_*`). The
+stream settings from [`config/streams.json`](../config/streams.json). The
 service gets the same USB access as `cam-node`. Stop the `cam-node` service first,
 since a camera can be opened only once:
 

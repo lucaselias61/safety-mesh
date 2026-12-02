@@ -8,6 +8,7 @@ Written in C++ because the Camera Node depends on low-level camera SDKs, AI infe
 CLI → configuration → Camera → Pipeline → Worker → Engine → detections
 ```
 
+- **Config** (`include/config.hpp`) holds the config file paths, the settings structs and their loaders: env vars from `.env` and files from `config/`. See [configuration](configuration.md).
 - **Camera** discovers RealSense devices and provides their serial numbers, intrinsics and stream profiles.
 - **Pipeline** starts the configured streams and receives frames.
 - **Worker** passes color frames to the engine and hands detections to the **Logger**. Stops after five consecutive missing frames or a shutdown request.

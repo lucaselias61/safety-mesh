@@ -1,5 +1,7 @@
 #pragma once
 
+#include "config.hpp"
+
 #include <librealsense2/h/rs_types.h>
 #include <opencv2/core.hpp>
 
@@ -20,37 +22,6 @@ class Dictionary;
 /// into the board.
 /// - Camera and board fixed.
 namespace world_pose {
-
-/// Real ChArUco board. Must match exactly.
-struct Board {
-  int rows;               // Squares along Y.
-  int columns;            // Squares along X.
-  float square_size;      // Meters.
-  float marker_size;      // Meters. Smaller than square_size.
-  std::string dictionary; // DICT_<N>X<N>_<count>, N 4 to 7, count 50 to 1000.
-};
-
-/// @brief Loads a board from JSON.
-/// @details Fields: rows, columns, square_size_m, marker_size_m, dictionary.
-/// @throws std::runtime_error if the file cannot be read or is invalid.
-Board load_board(const std::string &path);
-
-struct Thresholds {
-  // Share of corners a frame must show.
-  double min_corner_share_per_frame = 0.75;
-  // Share of frames a corner must be seen in.
-  double min_frame_share_per_corner = 0.9;
-  // Share of corners needed to solve.
-  double min_corners_share_to_solve = 0.9;
-  // RMS pixels a frame's corners may be from their mean over earlier frames.
-  // More means the camera or board moved.
-  double max_corner_shift_px = 1.0;
-};
-
-/// @brief Loads thresholds from JSON. File is optional.
-/// @throws std::runtime_error if the file cannot be read, is invalid or has an
-/// unknown field.
-Thresholds load_thresholds(const std::string &path);
 
 struct Result {
   /// 4x4, meters. Maps a point in the color camera frame to the world frame.
@@ -75,8 +46,8 @@ public:
   /// @param color_intr Intrinsics of the color stream the frames come from.
   /// @throws std::invalid_argument board is invalid or the distortion
   /// model is not none or Brown-Conrady.
-  Estimator(const Board &board, const rs2_intrinsics &color_intr,
-            const Thresholds &thresholds = {});
+  Estimator(const CharucoConfig &board, const rs2_intrinsics &color_intr,
+            const CalibrationThresholds &thresholds = {});
 
   /// @brief Adds board corners seen in frame.
   /// @param image 8-bit gray or color image at the intrinsics resolution.
@@ -108,7 +79,7 @@ private:
   double shift(const std::vector<cv::Point2f> &corners,
                const std::vector<int> &ids) const;
 
-  Thresholds thresholds_;
+  CalibrationThresholds thresholds_;
   cv::Size size_;
   cv::Matx33d camera_matrix_;
   cv::Vec<double, 5> distortion_; // k1 k2 p1 p2 k3.

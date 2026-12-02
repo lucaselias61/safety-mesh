@@ -6,5 +6,6 @@ camera.json
 models/.engines/
 __pycache__/
 
-# Pose files from the calibrate service.
-calibration/
+# Pose files from the calibrate service. Anchored, so config/calibration/ is
+# still tracked.
+/calibration/

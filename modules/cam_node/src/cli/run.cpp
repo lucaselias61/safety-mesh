@@ -1,5 +1,6 @@
 #include "camera.hpp"
 #include "cli.hpp"
+#include "config.hpp"
 #include "engines/engine.hpp"
 #include "engines/opencv_dnn_engine.hpp"
 #ifdef CAM_NODE_WITH_TENSORRT
@@ -9,7 +10,6 @@
 #include "pipeline.hpp"
 #include "preset.hpp"
 #include "stream.hpp"
-#include "utils.hpp"
 #include "worker.hpp"
 
 #include <CLI/CLI.hpp>
@@ -22,13 +22,6 @@
 #include <utility>
 
 namespace {
-
-// Backend when ENGINE_BACKEND is unset: the one this build has.
-#ifdef CAM_NODE_WITH_TENSORRT
-constexpr const char *default_backend = "tensorrt";
-#else
-constexpr const char *default_backend = "opencv_dnn";
-#endif
 
 /// The camera with this serial, else the only connected camera.
 Camera select_camera(const std::string &serial) {
@@ -43,19 +36,19 @@ Camera select_camera(const std::string &serial) {
 }
 
 void run() {
-  const auto camera_config = camera_config_from_env();
+  const auto camera_config = load_camera_config();
   if (!camera_config.enabled) {
     std::cout << "Camera disabled with CAMERA_ENABLED, exiting\n";
     return;
   }
-  const auto engine_config = engine_config_from_env(default_backend);
-  const auto telegram_config = telegram_config_from_env();
+  const auto engine_config = load_engine_config();
+  const auto telegram_config = load_telegram_config();
   // Read before opening the camera, so a bad file fails early.
-  auto depth_preset = preset::read(preset::DEPTH_PRESET_PATH);
+  const auto streams = load_stream_configs();
+  auto depth_preset = preset::read(config::DEPTH_PRESET);
   const auto camera = select_camera(camera_config.serial);
   std::cout << "Starting camera " << camera.get_serial() << '\n';
-  auto profile =
-      PipelineProfile::from_streams(camera.get_device(), camera_config.streams);
+  auto profile = PipelineProfile::from_streams(camera.get_device(), streams);
   profile.add_preset(std::move(depth_preset));
   std::unique_ptr<Engine> engine;
   if (engine_config.backend == "opencv_dnn") {

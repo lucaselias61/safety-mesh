@@ -1,16 +1,16 @@
 // Live test of the camera pipeline cam_node runs, for every connected camera.
 // Uses cam_node's own config loading, Pipeline and frame timing.
-// - Streams from the env vars cam_node run reads (COLOR_*, DEPTH_*), the
-//   same for every camera. See .env.example.
+// - Streams from config/streams.json, as cam_node run reads them, the same for
+//   every camera.
 // Cameras are tested one after another. Steps print PASS or FAIL with the
 // serial. A failed step that later steps depend on ends that camera's test.
 // Exit code 1 if any step failed or no camera is connected.
 
 #include "camera.hpp"
+#include "config.hpp"
 #include "frames.hpp"
 #include "pipeline.hpp"
 #include "stream.hpp"
-#include "utils.hpp"
 
 #include <librealsense2/rs.hpp>
 
@@ -225,9 +225,9 @@ void check_depth(const rs2::depth_frame &frame) {
               fixed(min_depth_valid_share * 100) + "%");
 }
 
-bool configures(const CameraConfig &config, const char *name) {
+bool configures(const std::vector<StreamConfig> &streams, const char *name) {
   return std::any_of(
-      config.streams.begin(), config.streams.end(),
+      streams.begin(), streams.end(),
       [name](const StreamConfig &stream) { return stream.name == name; });
 }
 
@@ -240,8 +240,6 @@ void test_camera(const Camera &camera,
               camera.get_name().c_str(),
               info(device, RS2_CAMERA_INFO_FIRMWARE_VERSION).c_str(),
               info(device, RS2_CAMERA_INFO_USB_TYPE_DESCRIPTOR).c_str());
-
-  const CameraConfig config{camera.get_serial(), true, streams};
 
   if (!step(tag + "camera ready", [&] {
         require(camera.is_ready(), "disconnected or in recovery mode");
@@ -257,7 +255,7 @@ void test_camera(const Camera &camera,
   PipelineProfile profile;
   std::vector<StreamProfile> wanted;
   if (!step(tag + "configured streams supported", [&] {
-        for (const auto &stream : config.streams) {
+        for (const auto &stream : streams) {
           try {
             const StreamProfile match(device, stream);
             profile.add(match);
@@ -294,11 +292,11 @@ void test_camera(const Camera &camera,
       }))
     return;
 
-  if (configures(config, "Color") && configures(config, "Depth")) {
+  if (configures(streams, "Color") && configures(streams, "Depth")) {
     step(tag + "calibration available", [&] {
       const auto &calibration = pipeline->calibration();
       require(calibration.has_value(), "no depth and color calibration");
-      for (const auto &stream : config.streams) {
+      for (const auto &stream : streams) {
         if (stream.name != "Color" && stream.name != "Depth")
           continue;
         const auto &intrinsics = stream.name == "Color"
@@ -327,11 +325,11 @@ void test_camera(const Camera &camera,
   });
 
   if (arriving) {
-    for (const auto &stream : config.streams)
+    for (const auto &stream : streams)
       step(tag + "stream healthy: " + stream.name,
            [&] { check_stream(stream, find_stats(streams, stream), seconds); });
 
-    for (const auto &stream : config.streams) {
+    for (const auto &stream : streams) {
       const auto *stats = find_stats(streams, stream);
       if (!stats)
         continue;
@@ -352,7 +350,7 @@ void test_camera(const Camera &camera,
 
 int main() {
   std::vector<StreamConfig> streams;
-  if (!step("streams from env", [&] { streams = streams_from_env(); }))
+  if (!step("streams from file", [&] { streams = load_stream_configs(); }))
     return finish();
 
   std::vector<Camera> cameras;

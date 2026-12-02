@@ -186,7 +186,7 @@ Formulas assume a sharp, evenly lit, matte print. Confirm with any board:
 3. Needed marker ≈ current marker × `Z` / `d`, plus ~20% margin.
 
 Measure the printed square and marker after printing, and put those values in
-`board.json`. A wrong size scales the calibrated positions.
+`charuco.json`. A wrong size scales the calibrated positions.
 
 ## Sources
 
