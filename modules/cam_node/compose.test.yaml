@@ -1,7 +1,7 @@
 # Unit and live tests on the target machine. Both run in the test-runner image.
 #   docker compose -f compose.test.yaml run --rm test-cam-node-unit
 #   docker compose -f compose.test.yaml run --rm test-cam-node-live
-# - No CAMERA_SERIAL needed. The live test checks every connected camera.
+# - No CAM_NODE_CAMERA_SERIAL needed. The live test checks every connected camera.
 # - Needs no GPU: the tests check the camera pipeline, not inference.
 
 name: cam-node-test
@@ -32,7 +32,7 @@ services:
     command: ["ctest", "--test-dir", "build", "-L", "live", "--output-on-failure"]
     # Where config/ is mounted.
     environment:
-      CONFIG_DIR: /opt/cam_node/config
+      CAM_NODE_CONFIG_DIR: /opt/cam_node/config
     # Same USB access as compose.inference.yaml.
     device_cgroup_rules:
       - 'c 189:* rwm'

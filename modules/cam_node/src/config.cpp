@@ -66,19 +66,20 @@ int positive_int(const std::string &name) {
 namespace config {
 
 Path dir() {
-  const auto value = env("CONFIG_DIR");
+  const auto value = env("CAM_NODE_CONFIG_DIR");
   return value.empty() ? "./config" : value;
 }
 
 Path models_dir() {
-  const auto value = env("MODELS_DIR");
+  const auto value = env("CAM_NODE_MODELS_DIR");
   return value.empty() ? "./models" : value;
 }
 
 } // namespace config
 
 CameraConfig load_camera_config() {
-  return {env("CAMERA_SERIAL"), required_bool("CAMERA_ENABLED")};
+  return {env("CAM_NODE_CAMERA_SERIAL"),
+          required_bool("CAM_NODE_CAMERA_ENABLED")};
 }
 
 namespace {
@@ -215,7 +216,7 @@ EngineConfig load_engine_config(const Path &path) {
   }
   if (!std::ifstream(config.model_path))
     throw std::runtime_error("Model not found: " + config.model_path +
-                             ". Check model_name and MODELS_DIR.");
+                             ". Check model_name and CAM_NODE_MODELS_DIR.");
   return config;
 }
 

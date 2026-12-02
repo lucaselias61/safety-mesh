@@ -14,10 +14,10 @@ using Path = std::filesystem::path;
 
 namespace config {
 
-// Config folder. CONFIG_DIR, default ./config.
+// Config folder. CAM_NODE_CONFIG_DIR, default ./config.
 // - Compose sets it to /opt/cam_node/config, where config/ is mounted.
 Path dir();
-// Models folder. MODELS_DIR, default ./models.
+// Models folder. CAM_NODE_MODELS_DIR, default ./models.
 // - Compose sets it to /opt/cam_node/models, where models/ is mounted.
 Path models_dir();
 
@@ -80,7 +80,8 @@ struct CalibrationThresholds {
   double max_corner_shift_px = 1.0;
 };
 
-/// Camera settings. serial is CAMERA_SERIAL, empty to use the only camera.
+/// Camera settings. serial is CAM_NODE_CAMERA_SERIAL, empty to use the only
+/// camera.
 CameraConfig load_camera_config();
 
 /// MANAGER_HOST, optional. MANAGER_PORT, required with a host.

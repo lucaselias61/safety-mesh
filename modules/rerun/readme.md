@@ -57,11 +57,12 @@ the oldest data is dropped past it. Keep `RERUN_VERSION` in
 ## Logger library
 
 `rerun_logger::ViewerConnection` holds what every node shares: reading
-`RERUN_URL` and `RERUN_IMAGE_FPS`, connecting to the shared `safety_mesh`
-recording, entity paths under a per-node root (e.g. `cams/<serial>`), the
-`frame` and `capture_time` timelines and the image rate limit. It knows
-nothing about cameras or robots; each node converts its own types to Rerun
-archetypes (cam_node: `src/viewer_sink.cpp`).
+`RERUN_URL`, connecting to the shared `safety_mesh` recording, entity paths
+under a per-node root (e.g. `cams/<serial>`), the `frame` and `capture_time`
+timelines and the image rate limit. Each node sets its own image rate
+(cam_node: `CAM_NODE_RERUN_MAX_FPS`). It knows nothing about cameras or
+robots; each node converts its own types to Rerun archetypes (cam_node:
+`src/viewer_sink.cpp`).
 
 ```cmake
 if(NOT TARGET rerun_logger)

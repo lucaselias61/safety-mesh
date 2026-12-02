@@ -23,7 +23,7 @@ Filters: `all`, `color`, `depth`, `infrared`. Sort keys: `all`, `fps`, `width`, 
 
 `run` reads its settings from env vars and `config/`, see [configuration](configuration.md).
 Set `model_name` in [`config/inference.json`](../config/inference.json) to a
-model in `models/`. Copy [`.env.example`](../.env.example), set `CAMERA_SERIAL`,
+model in `models/`. Copy [`.env.example`](../.env.example), set `CAM_NODE_CAMERA_SERIAL`,
 then load it into the shell. Run from `modules/cam_node`, so `./config` and
 `./models` resolve:
 
@@ -33,7 +33,7 @@ set -a; . ./.env; set +a
 ./bin/cam_node run
 ```
 
-`run` has no options. An empty `CAMERA_SERIAL` uses the only connected camera. Stop with Ctrl+C. SIGTERM also requests shutdown.
+`run` has no options. An empty `CAM_NODE_CAMERA_SERIAL` uses the only connected camera. Stop with Ctrl+C. SIGTERM also requests shutdown.
 
 Missing cameras, invalid configuration and initialization failures return a nonzero exit code. See [outputs](outputs.md) for detection results.
 
@@ -109,7 +109,7 @@ and output paths, see [Docker](docker.md#calibrate-camera-poses):
 
 ```sh
 docker compose down
-CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate
+CAM_NODE_CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate
 ```
 
 ## Record depth and color
@@ -132,7 +132,7 @@ python3 tools/rec_stream.py --out take1.db3 --serial 233322245
   to `.db3`. `.bag` (rosbag1) is for SDK builds without rosbag2.
 - `--streams` (default `modules/cam_node/config/streams.json`) gives the
   stream settings `run` uses.
-- The camera is `--serial`, else `CAMERA_SERIAL` in `--env` (default
+- The camera is `--serial`, else `CAM_NODE_CAMERA_SERIAL` in `--env` (default
   `modules/cam_node/.env`), else the only connected camera.
 - `--duration` (default 0) stops after that many seconds. 0 records until
   Ctrl+C. SIGTERM also stops it.

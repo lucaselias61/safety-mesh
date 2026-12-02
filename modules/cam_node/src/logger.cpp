@@ -4,6 +4,7 @@
 #include "viewer_sink.hpp"
 #endif
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
@@ -17,6 +18,22 @@ std::string env(const char *name) {
   const char *value = std::getenv(name);
   return value ? value : "";
 }
+
+#ifdef CAM_NODE_WITH_RERUN
+/// @return CAM_NODE_RERUN_MAX_FPS, or fallback if unset.
+/// @throws std::invalid_argument if it isn't a number >= 0.
+double max_image_fps(double fallback) {
+  const std::string text = env("CAM_NODE_RERUN_MAX_FPS");
+  if (text.empty())
+    return fallback;
+  char *end = nullptr;
+  const double fps = std::strtod(text.c_str(), &end);
+  if (end != text.c_str() + text.size() || !(fps >= 0.0) || !std::isfinite(fps))
+    throw std::invalid_argument(
+        "CAM_NODE_RERUN_MAX_FPS must be a number >= 0, got '" + text + "'");
+  return fps;
+}
+#endif
 
 } // namespace
 
@@ -58,7 +75,8 @@ Logger Logger::from_env([[maybe_unused]] const std::string &serial) {
 
 #ifdef CAM_NODE_WITH_RERUN
   try {
-    if (const auto settings = rerun_logger::settings_from_env()) {
+    if (auto settings = rerun_logger::settings_from_env()) {
+      settings->image_fps = max_image_fps(settings->image_fps);
       auto connection =
           rerun_logger::ViewerConnection::connect(*settings, "cams/" + serial);
       logger.info("Logging to Rerun at " + connection->url() + " as " +

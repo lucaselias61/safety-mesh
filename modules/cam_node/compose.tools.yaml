@@ -21,11 +21,11 @@ services:
         comm: ../comm
       args:
         BUILD_JOBS: ${BUILD_JOBS:-2}
-        RERUN: ${RERUN:-ON}
+        RERUN: ${CAM_NODE_RERUN:-ON}
     init: true
     # Where config/ is mounted. Wins over .env.
     environment:
-      CONFIG_DIR: /opt/cam_node/config
+      CAM_NODE_CONFIG_DIR: /opt/cam_node/config
     # Same USB access as compose.inference.yaml.
     device_cgroup_rules:
       - 'c 189:* rwm'
@@ -43,11 +43,11 @@ services:
           create_host_path: false
     entrypoint: ["/opt/cam_node/bin/cam_node"]
 
-  # Calibration for CAMERA_SERIAL, from the shell or .env.
-  # - Writes ${CALIBRATION_OUT_DIR}/<CAMERA_SERIAL>.json, replacing an older
+  # Calibration for CAM_NODE_CAMERA_SERIAL, from the shell or .env.
+  # - Writes ${CAM_NODE_CALIBRATION_OUT_DIR}/<CAM_NODE_CAMERA_SERIAL>.json, replacing an older
   #   file.
   # - Options after the service name are appended, e.g. --frames 60 --timeout 60.
-  # - An empty CAMERA_SERIAL is rejected by calibrate. Not checked here, since
+  # - An empty CAM_NODE_CAMERA_SERIAL is rejected by calibrate. Not checked here, since
   #   Compose reads the whole file, and cli needs no serial.
   calibrate:
     # Image, USB access and config mounts from cli. Volumes add to cli's.
@@ -56,18 +56,18 @@ services:
       - /opt/cam_node/bin/cam_node
       - calibrate
       - --serial
-      - ${CAMERA_SERIAL:-}
+      - ${CAM_NODE_CAMERA_SERIAL:-}
       - --board
       - /opt/cam_node/config/calibration/charuco.json
       - --thresholds
       - /opt/cam_node/config/calibration/thresholds.json
       - --out
-      - /opt/cam_node/calibration/${CAMERA_SERIAL:-}.json
+      - /opt/cam_node/calibration/${CAM_NODE_CAMERA_SERIAL:-}.json
     volumes:
-      # Same host: CALIBRATION_OUT_DIR=../manager/config/cameras, where the
+      # Same host: CAM_NODE_CALIBRATION_OUT_DIR=../manager/config/cameras, where the
       # manager loads them. Files are owned by root on the host.
       - type: bind
-        source: ${CALIBRATION_OUT_DIR:-./calibration}
+        source: ${CAM_NODE_CALIBRATION_OUT_DIR:-./calibration}
         target: /opt/cam_node/calibration
         bind:
           create_host_path: true

@@ -1,4 +1,4 @@
-# cam-node image per inference backend: cpu or gpu, picked with INFERENCE.
+# cam-node image per inference backend: cpu or gpu, picked with CAM_NODE_INFERENCE.
 # - Extended by compose.yaml and the root compose.yaml.
 # - Not started on its own. No camera serial and no config here.
 services:
@@ -16,13 +16,13 @@ services:
         comm: ../comm
       args:
         BUILD_JOBS: ${BUILD_JOBS:-2}
-        RERUN: ${RERUN:-ON}
+        RERUN: ${CAM_NODE_RERUN:-ON}
     init: true
     restart: unless-stopped
     # Where the volumes below are mounted. Wins over .env.
     environment:
-      CONFIG_DIR: /opt/cam_node/config
-      MODELS_DIR: /opt/cam_node/models
+      CAM_NODE_CONFIG_DIR: /opt/cam_node/config
+      CAM_NODE_MODELS_DIR: /opt/cam_node/models
     stop_grace_period: 30s
     # Detections are logged continuously; rotation caps disk use at about 50 MB.
     logging:
@@ -73,5 +73,5 @@ services:
         reservations:
           devices:
             - driver: nvidia
-              device_ids: ["${GPU_DEVICE:-0}"]
+              device_ids: ["${CAM_NODE_GPU_DEVICE:-0}"]
               capabilities: [gpu]

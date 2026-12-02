@@ -2,18 +2,18 @@
 #   cp .env.example .env
 #   docker compose up -d --build
 # - cam_node settings come from modules/cam_node/.env, then .env, which wins.
-# - Compose reads ${...} values only from .env here, including INFERENCE.
+# - Compose reads ${...} values only from .env here, including CAM_NODE_INFERENCE.
 # - Streams come from modules/cam_node/config/streams.json, for every camera.
-# - INFERENCE in .env picks the cpu or gpu image.
+# - CAM_NODE_INFERENCE in .env picks the cpu or gpu image.
 # - Stop the module composes first, the container names are the same.
 name: safety-mesh
 
 x-cam-node: &cam-node
   # Shared settings in modules/cam_node/compose.inference.yaml.
-  # Image, build and GPU parts there too, cpu or gpu by INFERENCE.
+  # Image, build and GPU parts there too, cpu or gpu by CAM_NODE_INFERENCE.
   extends:
     file: modules/cam_node/compose.inference.yaml
-    service: ${INFERENCE}
+    service: ${CAM_NODE_INFERENCE}
   # Later files win. Without modules/cam_node/.env cam_node uses its defaults.
   env_file:
     - path: modules/cam_node/.env
@@ -25,22 +25,22 @@ services:
     <<: *cam-node
     container_name: cam-node-311322304407
     environment:
-      CAMERA_SERIAL: "311322304407"
-      CAMERA_ENABLED: "true"
+      CAM_NODE_CAMERA_SERIAL: "311322304407"
+      CAM_NODE_CAMERA_ENABLED: "true"
 
   cam-node-233522074709:
     <<: *cam-node
     container_name: cam-node-233522074709
     environment:
-      CAMERA_SERIAL: "233522074709"
-      CAMERA_ENABLED: "true"
+      CAM_NODE_CAMERA_SERIAL: "233522074709"
+      CAM_NODE_CAMERA_ENABLED: "true"
 
   cam-node-141722074614:
     <<: *cam-node
     container_name: cam-node-141722074614
     environment:
-      CAMERA_SERIAL: "141722074614"
-      CAMERA_ENABLED: "true"
+      CAM_NODE_CAMERA_SERIAL: "141722074614"
+      CAM_NODE_CAMERA_ENABLED: "true"
 
   # Settings in modules/rerun/compose.yaml.
   rerun:

@@ -17,9 +17,8 @@ struct ViewerSettings {
   double image_fps = 5.0; // Maximum image rate; 0 sends no images.
 };
 
-/// @brief Reads RERUN_URL and RERUN_IMAGE_FPS (default 5).
+/// @brief Reads RERUN_URL. image_fps keeps its default, the node sets its own.
 /// @return std::nullopt if RERUN_URL is empty (viewer off).
-/// @throws std::invalid_argument if RERUN_IMAGE_FPS isn't a number >= 0.
 std::optional<ViewerSettings> settings_from_env();
 
 /// @brief A node's connection to the shared Rerun viewer. Debug only: not on

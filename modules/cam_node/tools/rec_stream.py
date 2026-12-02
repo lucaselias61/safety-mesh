@@ -7,7 +7,7 @@
 
 - --out without a suffix is a directory.
 - Streams from cam_node's config/streams.json, like cam_node run.
-- Serial from --serial, else CAMERA_SERIAL in cam_node's .env, else the only camera.
+- Serial from --serial, else CAM_NODE_CAMERA_SERIAL in cam_node's .env, else the only camera.
 - .db3/.bag need no rerun-sdk. PyPI wheels write only .db3.
 """
 
@@ -63,7 +63,7 @@ def parse_args():
     parser.add_argument("--streams", type=Path, default=DEFAULT_STREAMS,
                         help="cam_node streams file (default modules/cam_node/config/streams.json)")
     parser.add_argument("--env", type=Path, default=DEFAULT_ENV,
-                        help="cam_node .env with CAMERA_SERIAL (default modules/cam_node/.env)")
+                        help="cam_node .env with CAM_NODE_CAMERA_SERIAL (default modules/cam_node/.env)")
     parser.add_argument("--duration", type=float, default=0,
                         help="seconds to record, 0 = until Ctrl+C (default)")
     return parser.parse_args()
@@ -82,8 +82,8 @@ def read_env(path):
 
 
 def env_serial(path):
-    # CAMERA_SERIAL from cam_node's .env. Empty if the file or value is missing.
-    return read_env(path).get("CAMERA_SERIAL", "") if path.exists() else ""
+    # CAM_NODE_CAMERA_SERIAL from cam_node's .env. Empty if the file or value is missing.
+    return read_env(path).get("CAM_NODE_CAMERA_SERIAL", "") if path.exists() else ""
 
 
 def load_streams(path):

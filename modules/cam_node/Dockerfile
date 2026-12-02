@@ -208,7 +208,7 @@ ENTRYPOINT ["/opt/cam_node/bin/cam_node"]
 CMD ["run"]
 
 
-# Final CPU image. INFERENCE=cpu in compose.inference.yaml.
+# Final CPU image. CAM_NODE_INFERENCE=cpu in compose.inference.yaml.
 FROM runtime-base AS runtime-cpu
 
 # RealSense libraries, cam_node and the udev rules.
@@ -217,7 +217,7 @@ COPY --from=build-cpu /opt/cam_node/ /opt/cam_node/
 RUN ldconfig
 
 
-# Final GPU image. INFERENCE=gpu in compose.inference.yaml.
+# Final GPU image. CAM_NODE_INFERENCE=gpu in compose.inference.yaml.
 FROM runtime-base AS runtime-gpu
 
 ARG CUDA_VERSION

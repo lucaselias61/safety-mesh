@@ -32,14 +32,14 @@ Camera select_camera(const std::string &serial) {
   if (cameras.size() != 1)
     throw std::runtime_error("Found " + std::to_string(cameras.size()) +
                              " cameras. Connect one camera or set "
-                             "CAMERA_SERIAL.");
+                             "CAM_NODE_CAMERA_SERIAL.");
   return std::move(cameras.front());
 }
 
 void run() {
   const auto camera_config = load_camera_config();
   if (!camera_config.enabled) {
-    std::cout << "Camera disabled with CAMERA_ENABLED, exiting\n";
+    std::cout << "Camera disabled with CAM_NODE_CAMERA_ENABLED, exiting\n";
     return;
   }
   const auto engine_config = load_engine_config();

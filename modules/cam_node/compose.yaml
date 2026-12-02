@@ -1,15 +1,15 @@
-# One camera. INFERENCE picks cpu or gpu from compose.inference.yaml.
-name: cam-node-${CAMERA_SERIAL:?Set CAMERA_SERIAL to name the project}
+# One camera. CAM_NODE_INFERENCE picks cpu or gpu from compose.inference.yaml.
+name: cam-node-${CAM_NODE_CAMERA_SERIAL:?Set CAM_NODE_CAMERA_SERIAL to name the project}
 
 services:
   cam-node:
-    # Image, build and GPU parts in compose.inference.yaml, cpu or gpu by INFERENCE.
+    # Image, build and GPU parts in compose.inference.yaml, cpu or gpu by CAM_NODE_INFERENCE.
     extends:
       file: compose.inference.yaml
-      service: ${INFERENCE:-cpu}
-    container_name: cam-node-${CAMERA_SERIAL:?Set CAMERA_SERIAL to name the container}
+      service: ${CAM_NODE_INFERENCE:-cpu}
+    container_name: cam-node-${CAM_NODE_CAMERA_SERIAL:?Set CAM_NODE_CAMERA_SERIAL to name the container}
     # Camera, engine and viewer settings. cam_node reads them as env vars.
     env_file: .env
-    # Here too, so an exported CAMERA_SERIAL wins over .env.
+    # Here too, so an exported CAM_NODE_CAMERA_SERIAL wins over .env.
     environment:
-      CAMERA_SERIAL: ${CAMERA_SERIAL}
+      CAM_NODE_CAMERA_SERIAL: ${CAM_NODE_CAMERA_SERIAL}

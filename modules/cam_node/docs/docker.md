@@ -1,7 +1,7 @@
 # Docker deployment
 
 Run these commands from `modules/cam_node/` on a native Linux PC. The default
-TensorRT setup needs x86-64 and an NVIDIA GPU. The CPU-only setup (`INFERENCE=cpu`)
+TensorRT setup needs x86-64 and an NVIDIA GPU. The CPU-only setup (`CAM_NODE_INFERENCE=cpu`)
 builds for the host's own architecture, including arm64.
 The image contains CUDA, TensorRT, OpenCV, RealSense, and the compiled camera node.
 It does not run the native installation scripts.
@@ -34,7 +34,7 @@ file picks its final stage with `build.target`: `runtime-cpu` or `runtime-gpu`. 
 the stages that target needs. The final image holds only runtime libraries: OpenCV,
 RealSense and the compiled camera node, plus TensorRT 10.16.1 and the CUDA 13.2
 runtime from NVIDIA's APT repository in `runtime-gpu`. Compilers and headers stay in the
-build stages. `INFERENCE=cpu` never touches NVIDIA's repository. The versions are the
+build stages. `CAM_NODE_INFERENCE=cpu` never touches NVIDIA's repository. The versions are the
 `CUDA_VERSION` and `TENSORRT_VERSION` arguments at the top of the `Dockerfile`.
 Host CUDA/TensorRT packages are not required. The host NVIDIA driver must support
 CUDA 13.2.
@@ -46,28 +46,28 @@ The Compose setup is split in two files:
 - `compose.inference.yaml`: one service per backend, also used by the root `compose.yaml`. Its `cpu`
   service builds OpenCV DNN for the host's own architecture. Its `gpu` service adds the
   TensorRT build, the GPU reservation and the `linux/amd64` platform.
-- `compose.yaml`: one camera. Extends the `${INFERENCE}` service of `compose.inference.yaml`
+- `compose.yaml`: one camera. Extends the `${CAM_NODE_INFERENCE}` service of `compose.inference.yaml`
   (default `cpu`) and adds the serial and the settings from `.env`.
 
-`INFERENCE` in `.env` picks cpu or gpu. Create `.env` once:
+`CAM_NODE_INFERENCE` in `.env` picks cpu or gpu. Create `.env` once:
 
 ```sh
 cp .env.example .env
 ```
 
-Set `INFERENCE=gpu` or `INFERENCE=cpu` there, in lowercase. Without `.env` it is
-`cpu`. A shell variable overrides it, e.g. `INFERENCE=gpu docker compose up`.
+Set `CAM_NODE_INFERENCE=gpu` or `CAM_NODE_INFERENCE=cpu` there, in lowercase. Without `.env` it is
+`cpu`. A shell variable overrides it, e.g. `CAM_NODE_INFERENCE=gpu docker compose up`.
 
-Set `CAMERA_SERIAL` in `.env`, or export it in each new terminal:
+Set `CAM_NODE_CAMERA_SERIAL` in `.env`, or export it in each new terminal:
 
 ```sh
-export CAMERA_SERIAL=123456789
+export CAM_NODE_CAMERA_SERIAL=123456789
 ```
 
 All camera and engine settings are in `.env`, see [configuration](configuration.md).
 Compose passes the file to the container, where `cam_node run` reads them as env
-vars. The backend follows the image: `opencv_dnn` with `INFERENCE=cpu`, `tensorrt`
-with `INFERENCE=gpu`. Compose uses the serial to name both the project and container
+vars. The backend follows the image: `opencv_dnn` with `CAM_NODE_INFERENCE=cpu`, `tensorrt`
+with `CAM_NODE_INFERENCE=gpu`. Compose uses the serial to name both the project and container
 `cam-node-123456789`. Connect the selected RealSense camera to USB 3, then:
 
 ```sh
@@ -83,7 +83,7 @@ The container runs `cam_node run` directly, no wrapper script. With `tensorrt` i
 an engine on the selected GPU before detection starts. Engine compilation can take several
 minutes. Subsequent starts reuse the cached engine.
 
-An exported `CAMERA_SERIAL` wins over `.env`. Other settings come from `.env`
+An exported `CAM_NODE_CAMERA_SERIAL` wins over `.env`. Other settings come from `.env`
 only. If you do not know the serial, build the image and list cameras:
 
 ```sh
@@ -92,14 +92,14 @@ docker compose -f compose.tools.yaml run --rm --build cli list
 
 Then set the discovered serial as shown above.
 
-Compose accepts `CAMERA_SERIAL`, `GPU_DEVICE` (host GPU index or
-UUID, default `0`, `INFERENCE=gpu` only), `BUILD_JOBS` (default `2`), `INFERENCE` (`gpu` or
+Compose accepts `CAM_NODE_CAMERA_SERIAL`, `CAM_NODE_GPU_DEVICE` (host GPU index or
+UUID, default `0`, `CAM_NODE_INFERENCE=gpu` only), `BUILD_JOBS` (default `2`), `CAM_NODE_INFERENCE` (`gpu` or
 `cpu`, default `gpu` in `.env.example`, selects the compose file as described above),
-`RERUN` (`ON` or `OFF`, default `ON`; `OFF` leaves the Rerun SDK out of the build),
+`CAM_NODE_RERUN` (`ON` or `OFF`, default `ON`; `OFF` leaves the Rerun SDK out of the build),
 `LOG_LEVEL` (default `info`, see
 [logging](configuration.md#logging)), and the optional
 [Rerun settings](configuration.md#rerun-live-debugging) `RERUN_URL` and
-`RERUN_IMAGE_FPS` from the shell or the untracked `.env` file beside the compose
+`CAM_NODE_RERUN_MAX_FPS` from the shell or the untracked `.env` file beside the compose
 files. With the viewer from `modules/rerun` on the same host, use
 `RERUN_URL=rerun+http://host.docker.internal:9876/proxy`.
 
@@ -108,18 +108,18 @@ Arrow (used by the Rerun SDK). If the host freezes during the build, lower
 `BUILD_JOBS`; use `1` on hosts with 8 GB or less. The CMake build directory is
 kept in a BuildKit cache between builds, so Arrow and Rerun compile once and
 later builds only recompile changed `cam_node` files. CPU and GPU builds keep
-separate caches, so switching `INFERENCE` does not recompile the other. Changing
+separate caches, so switching `CAM_NODE_INFERENCE` does not recompile the other. Changing
 `BUILD_JOBS` rebuilds librealsense. Clear the cache with `docker builder prune` if a build
 behaves oddly.
 
 You can also supply the serial for an individual command:
 
 ```sh
-CAMERA_SERIAL=123456789 docker compose up --build -d
+CAM_NODE_CAMERA_SERIAL=123456789 docker compose up --build -d
 ```
 
 Relative paths resolve from the compose files' directory. All commands below
-assume `CAMERA_SERIAL` is exported as shown above. An older `.env` must drop its
+assume `CAM_NODE_CAMERA_SERIAL` is exported as shown above. An older `.env` must drop its
 `COMPOSE_FILE` line, the files it names are gone.
 
 Set the streams in [`config/streams.json`](../config/streams.json) to profiles
@@ -129,7 +129,7 @@ use the [one-off commands](#one-off-commands), e.g.
 
 ## Model and engine storage
 
-The host `models/` directory is mounted at `/opt/cam_node/models` (`MODELS_DIR`) and must be writable by the
+The host `models/` directory is mounted at `/opt/cam_node/models` (`CAM_NODE_MODELS_DIR`) and must be writable by the
 container. With `tensorrt`, `model_name` in `config/inference.json` names the
 **ONNX source**, and `cam_node` builds and caches the engine as in native execution
 ([GPU acceleration](inference.md#gpu-acceleration)).
@@ -145,7 +145,7 @@ Files created by the default container user may be owned by root on the host.
 
 ## Camera access and permissions
 
-With `INFERENCE=gpu`, Compose grants GPU access using an NVIDIA device reservation.
+With `CAM_NODE_INFERENCE=gpu`, Compose grants GPU access using an NVIDIA device reservation.
 Both setups mount `/dev/bus/usb` and allow USB device major `189`. Neither uses
 privileged mode. RealSense is
 built with `FORCE_RSUSB_BACKEND=ON`, so it uses userspace USB rather than requiring
@@ -170,7 +170,7 @@ be installed by an ordinary Dockerfile build.
 ## One-off commands
 
 `compose.tools.yaml` runs cam_node commands once, in the same image as
-`INFERENCE=cpu`, with USB access and the `config/` files mounted.
+`CAM_NODE_INFERENCE=cpu`, with USB access and the `config/` files mounted.
 
 ```sh
 docker compose -f compose.tools.yaml run --rm cli list
@@ -188,14 +188,14 @@ docker compose -f compose.tools.yaml run --rm cli --help
 ## Calibrate camera poses
 
 The `calibrate` service in `compose.tools.yaml` runs
-[calibrate](usage.md#calibrate-the-camera-pose) for `CAMERA_SERIAL` and writes
-`<serial>.json` to `CALIBRATION_OUT_DIR` (default `./calibration`). With the
-manager on the same host, set `CALIBRATION_OUT_DIR=../manager/config/cameras` so
+[calibrate](usage.md#calibrate-the-camera-pose) for `CAM_NODE_CAMERA_SERIAL` and writes
+`<serial>.json` to `CAM_NODE_CALIBRATION_OUT_DIR` (default `./calibration`). With the
+manager on the same host, set `CAM_NODE_CALIBRATION_OUT_DIR=../manager/config/cameras` so
 it loads them directly.
 
 ```sh
-docker compose -f compose.tools.yaml run --rm calibrate   # CAMERA_SERIAL from .env
-CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate --frames 60
+docker compose -f compose.tools.yaml run --rm calibrate   # CAM_NODE_CAMERA_SERIAL from .env
+CAM_NODE_CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate --frames 60
 ./scripts/calibrate-all.sh   # every connected camera
 ```
 
@@ -210,7 +210,7 @@ CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate 
 ## Stop and verify
 
 ```sh
-docker compose exec cam-node nvidia-smi   # INFERENCE=gpu only
+docker compose exec cam-node nvidia-smi   # CAM_NODE_INFERENCE=gpu only
 docker compose logs --tail=100 cam-node
 docker compose down
 ```
@@ -258,7 +258,7 @@ Docker, including macOS:
 
 `compose.test.yaml` runs both kinds in one `test-runner` image, built from the
 `Dockerfile` stage of that name. Each service picks its tests with a ctest label.
-Neither needs `CAMERA_SERIAL`:
+Neither needs `CAM_NODE_CAMERA_SERIAL`:
 
 ```sh
 docker compose -f compose.test.yaml run --rm test-cam-node-unit   # ctest -LE live

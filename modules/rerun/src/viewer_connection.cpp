@@ -1,6 +1,5 @@
 #include "viewer_connection.hpp"
 
-#include <cmath>
 #include <cstdlib>
 #include <stdexcept>
 #include <utility>
@@ -22,17 +21,6 @@ std::optional<ViewerSettings> settings_from_env() {
   settings.url = env("RERUN_URL");
   if (settings.url.empty())
     return std::nullopt;
-
-  const std::string fps_text = env("RERUN_IMAGE_FPS");
-  if (!fps_text.empty()) {
-    char *end = nullptr;
-    const double fps = std::strtod(fps_text.c_str(), &end);
-    if (end != fps_text.c_str() + fps_text.size() || !(fps >= 0.0) ||
-        !std::isfinite(fps))
-      throw std::invalid_argument(
-          "RERUN_IMAGE_FPS must be a number >= 0, got '" + fps_text + "'");
-    settings.image_fps = fps;
-  }
   return settings;
 }
 
