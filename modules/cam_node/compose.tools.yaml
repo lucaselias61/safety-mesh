@@ -44,7 +44,8 @@ services:
     entrypoint: ["/opt/cam_node/bin/cam_node"]
 
   # Calibration for CAMERA_SERIAL, from the shell or .env.
-  # - Writes ${CALIBRATION_DIR}/<CAMERA_SERIAL>.json, replacing an older file.
+  # - Writes ${CALIBRATION_OUT_DIR}/<CAMERA_SERIAL>.json, replacing an older
+  #   file.
   # - Options after the service name are appended, e.g. --frames 60 --timeout 60.
   # - An empty CAMERA_SERIAL is rejected by calibrate. Not checked here, since
   #   Compose reads the whole file, and cli needs no serial.
@@ -63,10 +64,10 @@ services:
       - --out
       - /opt/cam_node/calibration/${CAMERA_SERIAL:-}.json
     volumes:
-      # Same host: CALIBRATION_DIR=../manager/config/cameras, where the
+      # Same host: CALIBRATION_OUT_DIR=../manager/config/cameras, where the
       # manager loads them. Files are owned by root on the host.
       - type: bind
-        source: ${CALIBRATION_DIR:-./calibration}
+        source: ${CALIBRATION_OUT_DIR:-./calibration}
         target: /opt/cam_node/calibration
         bind:
           create_host_path: true

@@ -2,7 +2,7 @@
 
 # Calibrates every connected camera, one after another:
 # - Finds them through the list cli service.
-# - Runs calibrate for each. Writes to ${CALIBRATION_DIR}/<serial>.json.
+# - Runs calibrate for each. Writes to ${CALIBRATION_OUT_DIR}/<serial>.json.
 # - Stop the cam-node containers first. A camera opens only once.
 # - Keep the board still until all cameras are done, so they share one world frame.
 # - Arguments go to calibrate, e.g. --frames 60 --timeout 60.

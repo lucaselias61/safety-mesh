@@ -189,9 +189,9 @@ docker compose -f compose.tools.yaml run --rm cli --help
 
 The `calibrate` service in `compose.tools.yaml` runs
 [calibrate](usage.md#calibrate-the-camera-pose) for `CAMERA_SERIAL` and writes
-`<serial>.json` to `CALIBRATION_DIR` (default `./calibration`). With the manager
-on the same host, set `CALIBRATION_DIR=../manager/config/cameras` so it loads
-them directly.
+`<serial>.json` to `CALIBRATION_OUT_DIR` (default `./calibration`). With the
+manager on the same host, set `CALIBRATION_OUT_DIR=../manager/config/cameras` so
+it loads them directly.
 
 ```sh
 docker compose -f compose.tools.yaml run --rm calibrate   # CAMERA_SERIAL from .env
