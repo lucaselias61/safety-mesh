@@ -22,7 +22,7 @@ services:
       - --web-viewer-port=${RERUN_WEB_VIEWER_PORT:-9090}
       - --port=${RERUN_PORT:-9876}
       # Buffer for late viewers; oldest data dropped past this.
-      - --server-memory-limit=${RERUN_MEMORY_LIMIT:-2GB}
+      - --server-memory-limit=${RERUN_MEMORY_LIMIT_GB:-2}GB
     ports:
       # Same port inside and out, so viewer-issued URLs stay valid.
       - "${RERUN_WEB_VIEWER_PORT:-9090}:${RERUN_WEB_VIEWER_PORT:-9090}" # Web viewer (HTTP)

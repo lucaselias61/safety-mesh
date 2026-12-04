@@ -50,7 +50,7 @@ python3 tools/blueprint.py <serial> [<serial> ...] --out layout.rbl   # for `rer
 viewer, so viewers that connect later get it too. A layout sent by hand lasts
 until the viewer restarts.
 
-`RERUN_MEMORY_LIMIT` (default `2GB`) caps the data buffered for late viewers;
+`RERUN_MEMORY_LIMIT_GB` (default `2`) caps the data buffered for late viewers;
 the oldest data is dropped past it. Keep `RERUN_VERSION` in
 `Dockerfile` equal to `RERUN_SDK_VERSION` in `cmake/Rerun.cmake`.
 
