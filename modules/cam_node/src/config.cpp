@@ -64,7 +64,9 @@ Path models_dir() {
 
 } // namespace config
 
-CameraConfig load_camera_config() { return {env("CAM_NODE_CAMERA_SERIAL")}; }
+CameraConfig load_camera_config() {
+  return {required("CAM_NODE_CAMERA_SERIAL")};
+}
 
 namespace {
 

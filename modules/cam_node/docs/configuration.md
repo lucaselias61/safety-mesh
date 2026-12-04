@@ -22,7 +22,7 @@ as unset. A missing or invalid one stops `run` with its name.
 
 | Variable | Meaning |
 | --- | --- |
-| `CAM_NODE_CAMERA_SERIAL` | Optional. Camera serial. Empty: the only connected camera. |
+| `CAM_NODE_CAMERA_SERIAL` | Camera serial. |
 
 ## Streams
 

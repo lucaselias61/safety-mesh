@@ -33,7 +33,7 @@ set -a; . ./.env; set +a
 ./bin/cam_node run
 ```
 
-`run` has no options. An empty `CAM_NODE_CAMERA_SERIAL` uses the only connected camera. Stop with Ctrl+C. SIGTERM also requests shutdown.
+`run` has no options. It does not start without `CAM_NODE_CAMERA_SERIAL`. Stop with Ctrl+C. SIGTERM also requests shutdown.
 
 Missing cameras, invalid configuration and initialization failures return a nonzero exit code. See [outputs](outputs.md) for detection results.
 

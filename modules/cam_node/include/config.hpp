@@ -79,8 +79,7 @@ struct CalibrationThresholds {
   double max_corner_shift_px = 1.0;
 };
 
-/// Camera settings. serial is CAM_NODE_CAMERA_SERIAL, empty to use the only
-/// camera.
+/// Camera settings. serial is CAM_NODE_CAMERA_SERIAL, required.
 CameraConfig load_camera_config();
 
 /// MANAGER_HOST, optional. MANAGER_PORT, required with a host.

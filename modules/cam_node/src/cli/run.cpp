@@ -18,23 +18,9 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
-#include <string>
 #include <utility>
 
 namespace {
-
-/// The camera with this serial, else the only connected camera.
-Camera select_camera(const std::string &serial) {
-  if (!serial.empty())
-    return require_camera(serial);
-  auto cameras = discover_cameras().cameras;
-  if (cameras.size() != 1)
-    throw std::runtime_error("Found " + std::to_string(cameras.size()) +
-                             " cameras. Connect one camera or set "
-                             "CAM_NODE_CAMERA_SERIAL.");
-  return std::move(cameras.front());
-}
 
 void run() {
   const auto camera_config = load_camera_config();
@@ -43,7 +29,7 @@ void run() {
   // Read before opening the camera, so a bad file fails early.
   const auto streams = load_stream_configs();
   auto depth_preset = preset::read(config::depth_preset());
-  const auto camera = select_camera(camera_config.serial);
+  const auto camera = require_camera(camera_config.serial);
   std::cout << "Starting camera " << camera.get_serial() << '\n';
   auto profile = PipelineProfile::from_streams(camera.get_device(), streams);
   profile.add_preset(std::move(depth_preset));
