@@ -38,10 +38,6 @@ Camera select_camera(const std::string &serial) {
 
 void run() {
   const auto camera_config = load_camera_config();
-  if (!camera_config.enabled) {
-    std::cout << "Camera disabled with CAM_NODE_CAMERA_ENABLED, exiting\n";
-    return;
-  }
   const auto engine_config = load_engine_config();
   const auto telegram_config = load_telegram_config();
   // Read before opening the camera, so a bad file fails early.

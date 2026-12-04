@@ -26,21 +26,18 @@ services:
     container_name: cam-node-311322304407
     environment:
       CAM_NODE_CAMERA_SERIAL: "311322304407"
-      CAM_NODE_CAMERA_ENABLED: "true"
 
   cam-node-233522074709:
     <<: *cam-node
     container_name: cam-node-233522074709
     environment:
       CAM_NODE_CAMERA_SERIAL: "233522074709"
-      CAM_NODE_CAMERA_ENABLED: "true"
 
   cam-node-141722074614:
     <<: *cam-node
     container_name: cam-node-141722074614
     environment:
       CAM_NODE_CAMERA_SERIAL: "141722074614"
-      CAM_NODE_CAMERA_ENABLED: "true"
 
   # Settings in modules/rerun/compose.yaml.
   rerun:

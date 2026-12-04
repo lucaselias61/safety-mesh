@@ -3,8 +3,6 @@
 #include <librealsense2/rs.hpp>
 #include <nlohmann/json.hpp>
 
-#include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -33,17 +31,6 @@ std::string required(const std::string &name) {
                           const std::string &expected) {
   throw std::runtime_error(name + " must be " + expected + ", got '" + value +
                            "'");
-}
-
-bool required_bool(const std::string &name) {
-  auto value = required(name);
-  std::transform(value.begin(), value.end(), value.begin(),
-                 [](unsigned char c) { return std::tolower(c); });
-  if (value == "true" || value == "1" || value == "yes" || value == "on")
-    return true;
-  if (value == "false" || value == "0" || value == "no" || value == "off")
-    return false;
-  invalid(name, value, "true or false");
 }
 
 int positive_int(const std::string &name) {
@@ -77,10 +64,7 @@ Path models_dir() {
 
 } // namespace config
 
-CameraConfig load_camera_config() {
-  return {env("CAM_NODE_CAMERA_SERIAL"),
-          required_bool("CAM_NODE_CAMERA_ENABLED")};
-}
+CameraConfig load_camera_config() { return {env("CAM_NODE_CAMERA_SERIAL")}; }
 
 namespace {
 

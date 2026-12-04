@@ -31,7 +31,6 @@ inline Path depth_preset() {
 
 struct CameraConfig {
   std::string serial;
-  bool enabled;
 };
 
 // One stream, from load_stream_configs.
