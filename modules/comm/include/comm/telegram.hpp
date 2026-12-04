@@ -13,7 +13,7 @@
 // - Sequence and timestamp checks stay with the receiver's caller.
 namespace comm {
 
-enum class SendResult { sent, too_large, failed };
+enum class SendResult : std::uint8_t { sent, too_large, failed };
 
 const char *to_string(SendResult result);
 

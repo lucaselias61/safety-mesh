@@ -21,7 +21,7 @@ inline constexpr std::size_t kMaxDatagramSize = 8192;
 // Datagram layout: [protobuf payload][CRC-32 of payload, 4 bytes big-endian].
 inline constexpr std::size_t kChecksumSize = 4;
 
-enum class DecodeError {
+enum class DecodeError : std::uint8_t {
   None,
   TooShort,
   BadChecksum,

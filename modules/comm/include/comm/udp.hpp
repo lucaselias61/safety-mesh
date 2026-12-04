@@ -36,7 +36,7 @@ private:
   int fd_ = -1;
 };
 
-enum class ReceiveStatus {
+enum class ReceiveStatus : std::uint8_t {
   Ok,
   Timeout,   // Nothing arrived in time, or a signal interrupted the wait.
   Truncated, // The datagram was larger than the buffer; its data is invalid.
