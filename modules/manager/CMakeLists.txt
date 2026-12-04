@@ -14,32 +14,18 @@ if(NOT TARGET comm_protobuf)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../comm" "${CMAKE_CURRENT_BINARY_DIR}/comm")
 endif()
 
-# Transforms and forward kinematics. Pure math, no I/O.
-add_library(manager_kinematics STATIC
-    src/transform.cpp
-    src/kinematics.cpp
-)
-target_compile_features(manager_kinematics PUBLIC cxx_std_17)
-target_include_directories(manager_kinematics PUBLIC include)
-
-# Robot pose from the PLC over ADS.
-add_library(manager_robot_pose STATIC
-    src/robot_pose.cpp
-)
-target_compile_features(manager_robot_pose PUBLIC cxx_std_17)
-target_include_directories(manager_robot_pose PUBLIC include)
-target_link_libraries(manager_robot_pose PUBLIC comm_ads)
-
-# Robot files and camera poses from config/.
-add_library(manager_config STATIC
+# Everything but the CLI and logging. Shared by the app, tools and tests.
+add_library(manager_core STATIC
     src/config.cpp
+    src/kinematics.cpp
+    src/robot_pose.cpp
+    src/transform.cpp
 )
-target_compile_features(manager_config PUBLIC cxx_std_17)
-target_include_directories(manager_config PUBLIC include)
-target_link_libraries(manager_config
-    PUBLIC
-        manager_kinematics # config.hpp uses DhJoint and Transform.
-        nlohmann_json::nlohmann_json # config.hpp returns nlohmann::json.
+target_compile_features(manager_core PUBLIC cxx_std_17)
+target_include_directories(manager_core PUBLIC include)
+target_link_libraries(manager_core PUBLIC
+    comm_ads
+    nlohmann_json::nlohmann_json
 )
 
 option(MANAGER_RERUN "Stream to a Rerun viewer when RERUN_HOST is set" ON)
@@ -59,11 +45,9 @@ target_compile_features(manager PRIVATE cxx_std_17)
 target_include_directories(manager PRIVATE include)
 target_link_libraries(manager PRIVATE
     CLI11::CLI11
-    nlohmann_json::nlohmann_json
     fmt::fmt
     comm_protobuf
-    manager_robot_pose
-    manager_config
+    manager_core
 )
 
 if(MANAGER_RERUN)
@@ -78,7 +62,7 @@ endif()
 # Prints the robot pose read from the PLC: bin/ads_pose_probe [--robot ...]
 add_executable(ads_pose_probe tools/ads_pose_probe.cpp)
 set_target_properties(ads_pose_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MANAGER_OUTPUT_DIR}")
-target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_robot_pose manager_config)
+target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_core)
 
 option(MANAGER_BUILD_TESTS "Build manager unit tests" ON)
 if(MANAGER_BUILD_TESTS)

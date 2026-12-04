@@ -25,8 +25,8 @@ if(NOT TARGET comm_protobuf)
     add_subdirectory("${CAM_NODE_COMM_DIR}" "${CMAKE_BINARY_DIR}/comm")
 endif()
 
-# Camera side: discovery, config, streams, pipeline, timing, geometry.
-# Shared by cam_node and the live tests, so they run the same code.
+# Camera side: discovery, config, streams, pipeline, timing, geometry, calibration.
+# Shared by cam_node and the tests, so they run the same code.
 add_library(cam_node_core STATIC
     src/camera.cpp
     src/stream.cpp
@@ -36,24 +36,14 @@ add_library(cam_node_core STATIC
     src/geometry.cpp
     src/config.cpp
     src/utils.cpp
+    src/world_pose.cpp
 )
 target_compile_features(cam_node_core PUBLIC cxx_std_17)
 set_target_properties(cam_node_core PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(cam_node_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(cam_node_core PUBLIC
-    nlohmann_json::nlohmann_json
-    realsense2::realsense2
-    opencv_core
-)
-
-# Camera pose from a ChArUco board. Shared by cam_node and its unit test.
-add_library(cam_node_world_pose STATIC src/world_pose.cpp)
-target_compile_features(cam_node_world_pose PUBLIC cxx_std_17)
-set_target_properties(cam_node_world_pose PROPERTIES CXX_EXTENSIONS OFF)
-target_include_directories(cam_node_world_pose PUBLIC include ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(cam_node_world_pose
-    PUBLIC cam_node_core realsense2::realsense2 opencv_core
-    PRIVATE nlohmann_json::nlohmann_json opencv_calib3d opencv_aruco
+target_link_libraries(cam_node_core
+    PUBLIC nlohmann_json::nlohmann_json realsense2::realsense2 opencv_core
+    PRIVATE opencv_calib3d opencv_aruco
 )
 
 add_executable(cam_node
@@ -74,7 +64,6 @@ set_target_properties(cam_node PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CAM_NODE_O
 set_target_properties(cam_node PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(cam_node PRIVATE
     cam_node_core
-    cam_node_world_pose
     comm_telegram
     CLI11::CLI11
     fmt::fmt
