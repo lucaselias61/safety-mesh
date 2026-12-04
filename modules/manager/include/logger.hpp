@@ -1,7 +1,8 @@
 #pragma once
 
 #include "config.hpp"
-#include "transform.hpp"
+#include "detections.hpp"
+#include "robot_pose.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -9,16 +10,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-/// One robot poll, in the world frame, meters.
-struct RobotState {
-  std::string id;
-  std::uint32_t cycle; // PLC write counter.
-  /// Base, then the end of each link. std::nullopt without DH values.
-  std::optional<std::vector<Point3>> joints;
-  Point3 tcp;
-  bool stale; // PLC cycle stopped advancing.
-};
 
 /// Least to most severe.
 enum class LogLevel : std::uint8_t { debug, info, warn, error };
@@ -61,7 +52,10 @@ public:
   void cameras(const std::vector<CameraConfig> &cameras);
 
   /// Logs one robot poll.
-  void robot(const RobotState &state);
+  void robot(const WorldRobot &state);
+
+  /// Logs one camera's telegram, in the world frame.
+  void detections(const WorldDetections &detections);
 
 private:
   void write(LogLevel level, std::string_view message) const;

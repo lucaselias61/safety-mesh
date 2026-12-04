@@ -53,26 +53,36 @@ struct ManagerConfig {
   std::vector<RobotConfig> robots;
 };
 
-/// @brief Loads every robot and camera file of a config directory.
+/// @brief Loads the robot and camera files of a config directory.
+/// @param serials Cameras to load. Each needs a pose file.
 /// @details
 /// - robots/*.json: {id, model, plc: {ip, net_id, port, symbol},
 ///   base_to_world, joints}. One file per robot.
-/// - cameras/*.json: pose files from cam_node calibrate --out, named
-///   <serial>.json.
-/// - A missing folder means no robots or no cameras.
-/// @throws std::runtime_error naming the file, if any file is invalid or two
-/// robots share an id.
-ManagerConfig load_manager_config(const std::filesystem::path &directory);
+/// - cameras/<serial>.json: pose files from cam_node calibrate --out.
+/// - A missing robots folder means no robots.
+/// @throws std::runtime_error naming the file, if any file is invalid, a
+/// camera has no pose file or two robots share an id.
+ManagerConfig load_manager_config(const std::filesystem::path &directory,
+                                  const std::vector<std::string> &serials);
 
 /// @brief Parses a JSON file.
 /// @throws std::runtime_error if it cannot be opened, nlohmann::json's
 /// parse_error if it is not valid JSON.
 nlohmann::json load_json(const std::filesystem::path &path);
 
+/// @return CAMERA_SERIALS, split at the commas.
+/// @throws std::runtime_error if unset or empty.
+std::vector<std::string> camera_serials();
+
 /// @return MANAGER_AMS_NET_ID, the AMS Net ID of this machine. Must match the
 /// static route on the PLC.
 /// @throws std::runtime_error if unset or empty.
 std::string manager_ams_net_id();
+
+/// @return MANAGER_PORT, the UDP port manager listens on for telegrams from
+/// cam_node.
+/// @throws std::runtime_error if unset or not a port from 1 to 65535.
+std::uint16_t manager_port();
 
 /// @brief Reads a 4x4 rigid transform written as rows.
 /// @param name Key name for error messages, e.g. "camera_to_world".

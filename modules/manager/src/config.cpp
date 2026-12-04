@@ -1,6 +1,7 @@
 #include "config.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
@@ -75,6 +76,18 @@ nlohmann::json load_json(const std::filesystem::path &path) {
   return nlohmann::json::parse(file);
 }
 
+std::vector<std::string> camera_serials() {
+  const char *value = std::getenv("CAMERA_SERIALS");
+  std::istringstream list(value ? value : "");
+  std::vector<std::string> serials;
+  for (std::string serial; std::getline(list, serial, ',');)
+    if (!serial.empty())
+      serials.push_back(serial);
+  if (serials.empty())
+    throw std::runtime_error("Set CAMERA_SERIALS, see .env.example");
+  return serials;
+}
+
 std::string manager_ams_net_id() {
   const char *value = std::getenv("MANAGER_AMS_NET_ID");
   if (!value || !*value)
@@ -116,11 +129,12 @@ CameraConfig load_camera_config(const std::filesystem::path &path,
   }
 }
 
-ManagerConfig load_manager_config(const fs::path &directory) {
+ManagerConfig load_manager_config(const fs::path &directory,
+                                  const std::vector<std::string> &serials) {
   ManagerConfig config;
-  // The file name is the serial. load_camera_config checks it.
-  for (const auto &path : json_files(directory / "cameras"))
-    config.cameras.push_back(load_camera_config(path, path.stem().string()));
+  for (const auto &serial : serials)
+    config.cameras.push_back(
+        load_camera_config(directory / "cameras" / (serial + ".json"), serial));
 
   std::set<std::string> ids;
   for (const auto &path : json_files(directory / "robots")) {
@@ -131,4 +145,21 @@ ManagerConfig load_manager_config(const fs::path &directory) {
     config.robots.push_back(std::move(robot));
   }
   return config;
+}
+
+std::uint16_t manager_port() {
+  const char *value = std::getenv("MANAGER_PORT");
+  const std::string text = value ? value : "";
+  if (text.empty())
+    throw std::runtime_error("Set MANAGER_PORT, see .env.example");
+  const bool digits =
+      text.size() <= 5 && std::all_of(text.begin(), text.end(), [](char c) {
+        return std::isdigit(static_cast<unsigned char>(c));
+      });
+  const int port = digits ? std::stoi(text) : 0;
+  if (port < 1 || port > 65535)
+    throw std::runtime_error("MANAGER_PORT must be a port from 1 to 65535, "
+                             "got '" +
+                             text + "'");
+  return static_cast<std::uint16_t>(port);
 }

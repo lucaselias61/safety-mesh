@@ -36,7 +36,7 @@ public:
       std::unique_ptr<rerun_logger::ViewerConnection> connection);
 
   void cameras(const std::vector<CameraConfig> &cameras);
-  void robot(const RobotState &state);
+  void robot(const WorldRobot &state);
 
 private:
   std::unique_ptr<rerun_logger::ViewerConnection> viewer_;

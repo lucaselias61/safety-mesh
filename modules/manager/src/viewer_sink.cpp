@@ -43,7 +43,7 @@ void ViewerSink::cameras(const std::vector<CameraConfig> &cameras) {
                         viewer::transform(camera.camera_to_world));
 }
 
-void ViewerSink::robot(const RobotState &state) {
+void ViewerSink::robot(const WorldRobot &state) {
   const auto now = std::chrono::system_clock::now().time_since_epoch();
   viewer_->set_time(
       frame_index_++,

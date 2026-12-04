@@ -17,6 +17,7 @@ endif()
 # Everything but the CLI and logging. Shared by the app, tools and tests.
 add_library(manager_core STATIC
     src/config.cpp
+    src/detections.cpp
     src/kinematics.cpp
     src/robot_pose.cpp
     src/transform.cpp
@@ -25,6 +26,7 @@ target_compile_features(manager_core PUBLIC cxx_std_17)
 target_include_directories(manager_core PUBLIC include)
 target_link_libraries(manager_core PUBLIC
     comm_ads
+    comm_telegram
     nlohmann_json::nlohmann_json
 )
 
@@ -35,6 +37,7 @@ set(MANAGER_RERUN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rerun" CACHE PATH
 add_executable(manager
     src/main.cpp
     src/run.cpp
+    src/guard.cpp
     src/logger.cpp
 )
 

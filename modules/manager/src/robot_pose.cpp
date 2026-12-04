@@ -1,5 +1,8 @@
 #include "robot_pose.hpp"
 
+#include "kinematics.hpp"
+
+#include <algorithm>
 #include <cstring>
 #include <stdexcept>
 #include <utility>
@@ -41,6 +44,24 @@ RobotPose decode_robot_pose(const void *data, std::size_t size) {
   copy_doubles(src, pose.tcp_orientation);
   copy_doubles(src, pose.joints);
   return pose;
+}
+
+WorldRobot robot_to_world(const RobotConfig &robot, const RobotPose &pose,
+                          bool stale) {
+  const Point3 tcp_base{pose.tcp_position[0] * plc_length_m,
+                        pose.tcp_position[1] * plc_length_m,
+                        pose.tcp_position[2] * plc_length_m};
+  WorldRobot state{robot.id, pose.cycle, std::nullopt,
+                   apply(robot.base_to_world, tcp_base), stale};
+  if (robot.model.dh) {
+    const std::size_t count =
+        std::min<std::size_t>(pose.joint_count, pose.joints.size());
+    const std::vector<double> joints(pose.joints.begin(),
+                                     pose.joints.begin() + count);
+    state.joints =
+        joint_positions(*robot.model.dh, joints, robot.base_to_world);
+  }
+  return state;
 }
 
 RobotPosePoller::RobotPosePoller(comm::AdsClient &client, std::string symbol,

@@ -99,7 +99,7 @@ void Logger::cameras(const std::vector<CameraConfig> &cameras) {
   }
 }
 
-void Logger::robot(const RobotState &state) {
+void Logger::robot(const WorldRobot &state) {
 #ifdef MANAGER_WITH_RERUN
   if (viewer_)
     viewer_->robot(state);
@@ -108,4 +108,13 @@ void Logger::robot(const RobotState &state) {
     return;
   debug(fmt::format("Robot {} cycle {} tcp [{:.3f}] m{}", state.id, state.cycle,
                     fmt::join(state.tcp, " "), state.stale ? " STALE" : ""));
+}
+
+void Logger::detections(const WorldDetections &detections) {
+  if (!enabled(LogLevel::debug))
+    return;
+  debug(
+      fmt::format("Camera {} #{}: {} persons{}", detections.serial,
+                  detections.sequence, detections.persons.size(),
+                  detections.calibration_valid ? "" : " CALIBRATION INVALID"));
 }

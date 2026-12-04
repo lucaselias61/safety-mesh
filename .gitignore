@@ -3,6 +3,7 @@ lib/
 build/
 .env
 *.pdf
+*.pyc
 .vs/*
 .cache/*
 .DS_Store

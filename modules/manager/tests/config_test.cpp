@@ -63,9 +63,9 @@ fs::path config_dir(const std::vector<std::string> &robots,
   return dir;
 }
 
-bool rejects(const fs::path &dir) {
+bool rejects(const fs::path &dir, const std::string &serial = "1234") {
   try {
-    load_manager_config(dir);
+    load_manager_config(dir, {serial});
   } catch (const std::runtime_error &) {
     return true;
   }
@@ -73,7 +73,7 @@ bool rejects(const fs::path &dir) {
 }
 
 void test_valid() {
-  const auto config = load_manager_config(config_dir({robot_json()}));
+  const auto config = load_manager_config(config_dir({robot_json()}), {"1234"});
   CHECK(config.cameras.size() == 1);
   CHECK(config.cameras[0].serial == "1234");
   CHECK(config.cameras[0].camera_to_world[0][3] == 0.5);
@@ -92,16 +92,16 @@ void test_valid() {
 }
 
 void test_empty() {
-  // No robots/ or cameras/ folder: nothing to load.
-  const auto config = load_manager_config(config_dir({}, false));
+  // No robots/ folder and no cameras: nothing to load.
+  const auto config = load_manager_config(config_dir({}, false), {});
   CHECK(config.robots.empty());
   CHECK(config.cameras.empty());
 }
 
 void test_null_dh() {
   // Null DH values load, without kinematics.
-  const auto config =
-      load_manager_config(config_dir({robot_json("robot_1", "null")}));
+  const auto config = load_manager_config(
+      config_dir({robot_json("robot_1", "null")}), {"1234"});
   CHECK(!config.robots[0].model.dh.has_value());
 }
 
@@ -117,7 +117,9 @@ void test_invalid() {
   // Camera file named after another serial.
   const auto dir = config_dir({});
   fs::rename(dir / "cameras" / "1234.json", dir / "cameras" / "5678.json");
-  CHECK(rejects(dir));
+  CHECK(rejects(dir, "5678"));
+  // Camera without a pose file.
+  CHECK(rejects(config_dir({robot_json()}), "9999"));
 }
 
 } // namespace

@@ -65,7 +65,7 @@ Written in C++ because the Manager needs reliable state handling, safe concurren
 
 ```sh
 ./scripts/build.sh                 # RERUN=OFF builds without the viewer
-set -a; . ./.env; set +a           # MANAGER_AMS_NET_ID, LOG_LEVEL, RERUN_HOST
+set -a; . ./.env; set +a           # CAMERA_SERIALS, MANAGER_AMS_NET_ID, MANAGER_PORT, LOG_LEVEL, RERUN_HOST
 ./bin/manager run                  # --config-dir config (default)
 ```
 
@@ -73,7 +73,13 @@ set -a; . ./.env; set +a           # MANAGER_AMS_NET_ID, LOG_LEVEL, RERUN_HOST
 PLC (`--rate`, default 10 per second) until Ctrl+C. ADS errors warn once and
 retry every poll.
 
-`run` loads every file of the config folder (`--config-dir`, default `config`):
+Between polls it receives cam_node telegrams on UDP `MANAGER_PORT` and moves
+their keypoints to the world frame. `LOG_LEVEL=debug` prints each one.
+
+- Dropped: bad datagrams, cameras not in `CAMERA_SERIALS`, and telegrams
+  not newer than the camera's last one. Each problem warns once.
+
+`run` loads the config folder (`--config-dir`, default `config`):
 
 - `robots/*.json`: one file per robot. Adding a robot is adding its file.
   - `id`, `model`, `plc` (`ip`, `net_id`, `port`, `symbol`) and `joints` (DH
@@ -83,7 +89,8 @@ retry every poll.
   - Two files with the same `id` stop the start.
 - `cameras/<serial>.json`: camera poses written by `cam_node calibrate --out`
   (or the calibrate service in cam_node's `compose.tools.yaml`). An invalid file stops the start.
-- A missing folder means no robots or no cameras.
+  - Every camera in `CAMERA_SERIALS` needs one, or the manager does not start.
+- A missing `robots` folder means no robots.
 - `MANAGER_AMS_NET_ID` is this machine's AMS Net ID. It must match the static
   route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.
