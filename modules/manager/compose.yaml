@@ -1,0 +1,41 @@
+name: manager
+
+services:
+  manager:
+    image: safety-mesh-manager:0.2.0
+    container_name: manager
+    build:
+      context: .
+      target: runtime
+      additional_contexts:
+        rerun: ../rerun
+        comm: ../comm
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+        RERUN: ${RERUN:-ON}
+    init: true
+    restart: unless-stopped
+    # Robots, cameras and run settings. 
+    env_file: .env
+    # Where config/ is mounted.
+    environment:
+      MANAGER_CONFIG_DIR: /opt/manager/config
+    # Telegrams from cam_node.
+    ports:
+      - "${MANAGER_PORT:?Set MANAGER_PORT}:${MANAGER_PORT:?Set MANAGER_PORT}/udp"
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+    # Makes host.docker.internal work on Linux (viewer on this host).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Robot files and camera poses. The whole folder, so new files need no new mount.
+      - type: bind
+        source: ./config
+        target: /opt/manager/config
+        read_only: true
+        bind:
+          create_host_path: false

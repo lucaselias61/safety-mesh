@@ -2,7 +2,6 @@
 name: safety-mesh
 
 x-cam-node: &cam-node
-  # Shared settings in modules/cam_node/compose.inference.yaml.
   # Image, build and GPU parts there too, cpu or gpu by CAM_NODE_INFERENCE.
   extends:
     file: modules/cam_node/compose.inference.yaml
@@ -28,7 +27,6 @@ services:
     environment:
       CAM_NODE_CAMERA_SERIAL: "141722074614"
 
-  # Settings in modules/rerun/compose.yaml.
   rerun:
     extends:
       file: modules/rerun/compose.yaml
@@ -36,9 +34,8 @@ services:
     # This project's network, so no docker network create is needed.
     networks: !override [default]
 
-  # Placeholder until the manager has an image.
   manager:
-    container_name: manager
-    image: busybox:1.36
-    command: ["sleep", "infinity"]
-    restart: unless-stopped
+    extends:
+      file: modules/manager/compose.yaml
+      service: manager
+    env_file: !override .env

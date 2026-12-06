@@ -69,6 +69,35 @@ set -a; . ./.env; set +a           # see .env.example
 ./bin/manager run
 ```
 
+With Docker, from this folder or from the repo root with all other containers:
+
+```sh
+cp .env.example .env               
+docker compose up -d --build       
+# repo root: 
+docker compose up -d --build manager
+```
+
+- The image is `safety-mesh-manager:<version>`. `config/` is mounted read-only,
+  so new robot or camera files need only a restart.
+- Cameras send to UDP `MANAGER_PORT` on this host. In the root compose they
+  reach it as `MANAGER_HOST=manager`.
+- The PLC sees the host's IP, so its static ADS route must point to the host.
+
+Tests:
+
+```sh
+./scripts/test.sh                                             # unit tests and clang-tidy, any host
+docker compose -f compose.test.yaml run --rm test-manager-unit  # unit tests on the target
+docker compose -f compose.test.yaml run --rm test-manager-live  # every robot's pose from its PLC
+```
+
+- The live test connects to each PLC, reads the pose, checks that it updates
+  within 1 s and prints the TCP in the world frame.
+- Natively: build with `-DMANAGER_LIVE_TESTS=ON`, then `ctest --test-dir <build> -L live`.
+- `ads_pose_probe` prints one robot's pose until Ctrl+C:
+  `docker compose run --rm --entrypoint /opt/manager/bin/ads_pose_probe manager`.
+
 `run` loads the config, logs the camera poses once, then runs until Ctrl+C. Press
 it twice to stop without waiting for a PLC.
 

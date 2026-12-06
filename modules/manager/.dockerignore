@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!CMakeLists.txt
+!include/
+!include/**
+!src/
+!src/**
+!tools/
+!tools/**
+!scripts/ubuntu-24.04-packages.txt
+# test-base stage only
+!tests/
+!tests/**

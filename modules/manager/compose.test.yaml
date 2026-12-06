@@ -1,0 +1,44 @@
+# Both Live and unit tests run in the test-runner image.
+#   docker compose -f compose.test.yaml run --rm test-manager-unit
+#   docker compose -f compose.test.yaml run --rm test-manager-live
+# - The live test reads every robot's pose from its PLC.
+
+name: manager-test
+
+# Shared by both services.
+x-test-runner: &test-runner
+  build:
+    context: .
+    target: test-runner
+    additional_contexts:
+      rerun: ../rerun
+      comm: ../comm
+    args:
+      BUILD_JOBS: ${BUILD_JOBS:-2}
+  image: safety-mesh-manager:test
+  pull_policy: build
+
+services:
+  test-manager-unit:
+    <<: *test-runner
+    command: ["ctest", "--test-dir", "build", "-LE", "live", "--output-on-failure"]
+
+  # Needs the PLCs and MANAGER_AMS_NET_ID in .env. Each PLC needs a static route
+  # for this host's IP.
+  test-manager-live:
+    <<: *test-runner
+    command: ["ctest", "--test-dir", "build", "-L", "live", "--output-on-failure"]
+    # Optional, so the unit tests run without a .env.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MANAGER_CONFIG_DIR: /opt/manager/config
+    volumes:
+      # Robot files, the same ones manager run reads.
+      - type: bind
+        source: ./config
+        target: /opt/manager/config
+        read_only: true
+        bind:
+          create_host_path: false

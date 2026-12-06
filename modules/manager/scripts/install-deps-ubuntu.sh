@@ -4,20 +4,16 @@
 # - C++ build tools, CMake, CLI11, fmt, nlohmann/json and Protobuf.
 
 # Requires Ubuntu 24.04 and root or sudo access.
-# Package versions are pinned; update them together when upgrading.
 
 set -euo pipefail
 
-# Pinned for Ubuntu 24.04 (noble).
-packages=(
-    build-essential=12.10ubuntu1
-    cmake=3.28.3-1build7
-    libcli11-dev=2.4.1+ds-1
-    libfmt-dev=9.1.0+ds1-2
-    nlohmann-json3-dev=3.11.3-1
-    libprotobuf-dev=3.21.12-8.2ubuntu0.4
-    protobuf-compiler=3.21.12-8.2ubuntu0.4
-)
+# Ubuntu packages are pinned in a file shared with the Dockerfile.
+packages_file="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/ubuntu-24.04-packages.txt"
+packages=()
+while read -r package _; do
+    [[ -z "$package" || "$package" == \#* ]] && continue
+    packages+=("$package")
+done < "$packages_file"
 
 if [[ "$(uname -s)" != Linux ]]; then
     echo "The current platform is not Linux." >&2
