@@ -119,7 +119,7 @@ Every poll also logs the distance from each robot to the closest person, with
 `LOG_LEVEL=debug`.
 
 - Checks every robot link, from the base through the joints to the TCP.
-- Without DH values there are no distances, only a warning.
+- A robot without DH values stops the start.
 - Robot and body thickness are not subtracted, so the real gap is smaller.
 - If a position (robot or people) is not updated for `MANAGER_STALE_MS` (default 500
   ms), it is ignored.
@@ -140,7 +140,7 @@ Every poll also logs the distance from each robot to the closest person, with
   route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.
 - Joint positions and distances need every DH value in the robot file. While
-  any is `null`, only the TCP is logged.
+  any is `null`, `run` does not start. `pose` still shows the PLC values.
 
 With `RERUN_HOST` set, the camera poses go to `cams/<serial>` in the shared
 recording, so cam_node's images, point clouds and keypoints appear in the world

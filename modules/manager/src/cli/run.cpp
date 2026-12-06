@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <deque>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -48,6 +49,11 @@ void run() {
   const RunSettings settings = run_settings();
   const ManagerConfig config =
       load_manager_config(settings.config_dir, camera_serials());
+  for (const auto &robot : config.robots)
+    if (!robot.model.dh)
+      throw std::runtime_error("Robot " + robot.id + ": DH values of " +
+                               robot.model.name +
+                               " are not set in its robot file");
   const Guard::Options guard_options{manager_ams_net_id(), settings.ads_timeout,
                                      settings.stale_after};
   logger.cameras(config.cameras);
@@ -59,10 +65,6 @@ void run() {
 
   std::deque<Guard> guards; // A deque never moves its elements.
   for (const auto &robot : config.robots) {
-    if (!robot.model.dh)
-      logger.warn(fmt::format("Robot {}: DH values of {} are not set; no "
-                              "distances",
-                              robot.id, robot.model.name));
     guards.emplace_back(robot, guard_options, logger);
   }
 
