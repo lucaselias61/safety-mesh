@@ -1,5 +1,7 @@
 #include "viewer_sink.hpp"
 
+#include <fmt/format.h>
+
 #include <array>
 #include <chrono>
 #include <utility>
@@ -69,4 +71,25 @@ void ViewerSink::robot(const WorldRobot &state) {
       root + "/links",
       rerun::LineStrips3D(rerun::components::LineStrip3D(std::move(chain)))
           .with_radii({viewer::link_radius_m}));
+}
+
+void ViewerSink::closest_points(const std::string &robot_id,
+                                const std::optional<ClosestPoints> &closest) {
+  // Same time as the robot just logged by this thread.
+  const std::string path = "robots/" + robot_id + "/closest_points";
+  if (!closest) {
+    viewer_->log(path, rerun::Clear::FLAT);
+    return;
+  }
+  const auto vec = [](const Point3 &point) {
+    return rerun::encodings::Vec3D(static_cast<float>(point[0]),
+                                   static_cast<float>(point[1]),
+                                   static_cast<float>(point[2]));
+  };
+  viewer_->log(
+      path,
+      rerun::LineStrips3D(rerun::components::LineStrip3D(
+                              {vec(closest->robot), vec(closest->person)}))
+          .with_radii({viewer::closest_radius_m})
+          .with_labels({fmt::format("{:.2f} m", closest->meters)}));
 }

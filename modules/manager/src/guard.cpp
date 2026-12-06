@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -36,7 +37,7 @@ void Guard::run(const LatestDetections &latest,
   }
 }
 
-void Guard::poll(const LatestDetections &latest) {
+void Guard::poll(const LatestDetections &detections) {
   try {
     if (!poller_) {
       client_.emplace(
@@ -47,12 +48,12 @@ void Guard::poll(const LatestDetections &latest) {
     const RobotPose pose = poller_->poll();
     const WorldRobot robot = robot_to_world(robot_, pose, poller_->is_stale());
     logger_.robot(robot);
-    if (!robot.stale) {
-      const auto distance =
-          smallest_distance(robot, latest.copy(), ago_ns(options_.stale_after));
-      if (distance)
-        logger_.distance(robot.id, *distance);
-    }
+    // Stale robot: no person, so Rerun drops the last line.
+    const std::optional<ClosestPoints> closest =
+        robot.stale ? std::nullopt
+                    : closest_points(robot, detections.copy(),
+                                     ago_ns(options_.stale_after));
+    logger_.closest_points(robot.id, closest);
     if (poll_failing_)
       logger_.info("Robot " + robot_.id + ": reading again");
     poll_failing_ = false;

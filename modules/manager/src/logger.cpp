@@ -112,10 +112,18 @@ void Logger::robot(const WorldRobot &state) {
                     fmt::join(state.tcp, " "), state.stale ? " STALE" : ""));
 }
 
-void Logger::distance(const std::string &robot_id, double meters) {
-  if (!enabled(LogLevel::debug))
+void Logger::closest_points(const std::string &robot_id,
+                            const std::optional<ClosestPoints> &closest) {
+#ifdef MANAGER_WITH_RERUN
+  if (viewer_) {
+    const std::lock_guard lock(output_mutex);
+    viewer_->closest_points(robot_id, closest);
+  }
+#endif
+  if (!closest || !enabled(LogLevel::debug))
     return;
-  debug(fmt::format("Robot {}: closest person {:.2f} m", robot_id, meters));
+  debug(fmt::format("Robot {}: closest person {:.2f} m", robot_id,
+                    closest->meters));
 }
 
 void Logger::detections(const WorldDetections &detections) {

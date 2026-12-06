@@ -144,5 +144,6 @@ Every poll also logs the distance from each robot to the closest person, with
 
 With `RERUN_HOST` set, the camera poses go to `cams/<serial>` in the shared
 recording, so cam_node's images, point clouds and keypoints appear in the world
-frame. Robots go to `robots/<id>` (`joints`, `links`, `tcp`). The viewer layout's
-World tab shows both.
+frame. Robots go to `robots/<id>`: `joints`, `links`, `tcp`, and
+`closest_points`, a line to the closest person labeled with its length. The
+viewer layout's World tab shows both.

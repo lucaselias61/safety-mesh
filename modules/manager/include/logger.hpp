@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 #include "detections.hpp"
+#include "distances.hpp"
 #include "robot_pose.hpp"
 
 #include <cstdint>
@@ -54,8 +55,10 @@ public:
   /// Logs one robot poll.
   void robot(const WorldRobot &state);
 
-  /// Logs the smallest distance between a robot and any person.
-  void distance(const std::string &robot_id, double meters);
+  /// @brief Logs the closest points between a robot and any person.
+  /// @details std::nullopt clears the last one in Rerun.
+  void closest_points(const std::string &robot_id,
+                      const std::optional<ClosestPoints> &closest);
 
   /// Logs one camera's telegram, in the world frame.
   void detections(const WorldDetections &detections);

@@ -1,4 +1,4 @@
-// Checks smallest_distance on distances known by hand.
+// Checks closest_points on distances known by hand.
 
 #include "distances.hpp"
 
@@ -21,8 +21,13 @@ int failures = 0;
     }                                                                          \
   } while (false)
 
-bool near(const std::optional<double> &a, double b) {
-  return a && std::abs(*a - b) < 1e-9;
+bool near(const std::optional<ClosestPoints> &a, double b) {
+  return a && std::abs(a->meters - b) < 1e-9;
+}
+
+bool near(const Point3 &a, const Point3 &b) {
+  return std::abs(a[0] - b[0]) < 1e-9 && std::abs(a[1] - b[1]) < 1e-9 &&
+         std::abs(a[2] - b[2]) < 1e-9;
 }
 
 /// One camera that sees one person with these keypoints.
@@ -43,17 +48,20 @@ const WorldRobot arm{"arm",
 
 void test_links() {
   // Next to the middle of a link, far from both joints.
-  CHECK(near(smallest_distance(arm, {seen("a", 1, {{0.5, 2, 1}})}, 0), 2));
+  const auto middle = closest_points(arm, {seen("a", 1, {{0.5, 2, 1}})}, 0);
+  CHECK(near(middle, 2));
+  CHECK(middle && near(middle->person, {0.5, 2, 1}));
+  CHECK(middle && near(middle->robot, {0.5, 0, 1}));
   // Next to the tool.
-  CHECK(near(smallest_distance(arm, {seen("a", 1, {{1.25, 0, 2}})}, 0), 1));
+  CHECK(near(closest_points(arm, {seen("a", 1, {{1.25, 0, 2}})}, 0), 1));
   // Past the TCP.
-  CHECK(near(smallest_distance(arm, {seen("a", 1, {{4.5, 4, 1}})}, 0), 5));
+  CHECK(near(closest_points(arm, {seen("a", 1, {{4.5, 4, 1}})}, 0), 5));
 }
 
 void test_no_joints() {
   const WorldRobot robot{"tcp", 0, std::nullopt, {1, 0, 0}, false};
   try {
-    smallest_distance(robot, {seen("a", 1, {{0, 0, 0}})}, 0);
+    closest_points(robot, {seen("a", 1, {{0, 0, 0}})}, 0);
     CHECK(false);
   } catch (const std::invalid_argument &) {
   }
@@ -65,11 +73,11 @@ void test_cameras() {
       seen("a", 10, {{0, 5, 0}, {0, 3, 0}}),
       seen("b", 5, {{0, 1, 0}}),
   };
-  CHECK(near(smallest_distance(arm, cameras, 0), 1));
-  CHECK(near(smallest_distance(arm, cameras, 6), 3)); // b is too old.
-  CHECK(!smallest_distance(arm, cameras, 11));
-  CHECK(!smallest_distance(arm, {}, 0));
-  CHECK(!smallest_distance(arm, {seen("a", 1, {})}, 0));
+  CHECK(near(closest_points(arm, cameras, 0), 1));
+  CHECK(near(closest_points(arm, cameras, 6), 3)); // b is too old.
+  CHECK(!closest_points(arm, cameras, 11));
+  CHECK(!closest_points(arm, {}, 0));
+  CHECK(!closest_points(arm, {seen("a", 1, {})}, 0));
 }
 
 } // namespace
