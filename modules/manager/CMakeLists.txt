@@ -71,7 +71,14 @@ set_target_properties(ads_pose_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MANA
 target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_core)
 
 option(MANAGER_BUILD_TESTS "Build manager unit tests" ON)
-if(MANAGER_BUILD_TESTS)
+# Live tests need the robot PLCs to run, so they are opt-in.
+option(MANAGER_LIVE_TESTS "Build manager live tests (ctest label: live)" OFF)
+if(MANAGER_BUILD_TESTS OR MANAGER_LIVE_TESTS)
     enable_testing()
-    add_subdirectory(tests)
+endif()
+if(MANAGER_BUILD_TESTS)
+    add_subdirectory(tests/unit)
+endif()
+if(MANAGER_LIVE_TESTS)
+    add_subdirectory(tests/live)
 endif()
