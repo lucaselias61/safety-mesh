@@ -1,7 +1,7 @@
 # Plain Ubuntu. compose.yaml picks the runtime stage with build.target.
 # BuildKit stages:
 # - build-base: compilers and the libraries from scripts/ubuntu-24.04-packages.txt.
-# - build: manager and ads_pose_probe.
+# - build: manager.
 # - test-base, test, test-runner: unit and live tests, clang-tidy. Not part of any image.
 # - runtime: runtime libraries and the two binaries. The final image.
 
@@ -22,13 +22,12 @@ RUN apt-get update \
 WORKDIR /src/manager
 
 
-# manager and ads_pose_probe.
+# manager.
 FROM build-base AS build
 
 COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
-COPY tools/ ./tools/
 # Contexts from compose.yaml. 
 COPY --from=rerun . /src/rerun/
 COPY --from=comm . /src/comm/
@@ -66,7 +65,6 @@ RUN apt-get update \
 COPY CMakeLists.txt ./
 COPY include/ ./include/
 COPY src/ ./src/
-COPY tools/ ./tools/
 COPY tests/ ./tests/
 COPY --from=comm . /src/comm/
 ARG BUILD_JOBS=2
@@ -107,7 +105,7 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 CMD ["ctest", "--test-dir", "build", "-LE", "live", "--output-on-failure"]
 
 
-# Final image: runtime libraries, manager and ads_pose_probe.
+# Final image: runtime libraries and manager.
 FROM ubuntu:24.04 AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive

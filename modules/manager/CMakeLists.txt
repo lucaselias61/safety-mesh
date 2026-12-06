@@ -15,7 +15,7 @@ if(NOT TARGET comm_protobuf)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../comm" "${CMAKE_CURRENT_BINARY_DIR}/comm")
 endif()
 
-# Everything but the CLI and logging. Shared by the app, tools and tests.
+# Everything but the CLI and logging. Shared by the app and tests.
 add_library(manager_core STATIC
     src/config.cpp
     src/detections.cpp
@@ -39,7 +39,8 @@ set(MANAGER_RERUN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rerun" CACHE PATH
 
 add_executable(manager
     src/main.cpp
-    src/run.cpp
+    src/cli/run.cpp
+    src/cli/pose.cpp
     src/guard.cpp
     src/logger.cpp
 )
@@ -64,11 +65,6 @@ if(MANAGER_RERUN)
     target_link_libraries(manager PRIVATE rerun_logger)
     target_compile_definitions(manager PRIVATE MANAGER_WITH_RERUN=1)
 endif()
-
-# Prints the robot pose read from the PLC: bin/ads_pose_probe [--robot ...]
-add_executable(ads_pose_probe tools/ads_pose_probe.cpp)
-set_target_properties(ads_pose_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MANAGER_OUTPUT_DIR}")
-target_link_libraries(ads_pose_probe PRIVATE CLI11::CLI11 fmt::fmt manager_core)
 
 option(MANAGER_BUILD_TESTS "Build manager unit tests" ON)
 # Live tests need the robot PLCs to run, so they are opt-in.

@@ -95,8 +95,8 @@ docker compose -f compose.test.yaml run --rm test-manager-live  # every robot's 
 - The live test connects to each PLC, reads the pose, checks that it updates
   within 1 s and prints the TCP in the world frame.
 - Natively: build with `-DMANAGER_LIVE_TESTS=ON`, then `ctest --test-dir <build> -L live`.
-- `ads_pose_probe` prints one robot's pose until Ctrl+C:
-  `docker compose run --rm --entrypoint /opt/manager/bin/ads_pose_probe manager`.
+- `manager pose --id <robot>` shows one robot's PLC values on one updating
+  line until Ctrl+C. In Docker: `docker compose run --rm manager pose --id <robot>`.
 
 `run` loads the config, logs the camera poses once, then runs until Ctrl+C. Press
 it twice to stop without waiting for a PLC.
