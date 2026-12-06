@@ -45,6 +45,8 @@ struct RerunColors {
   static constexpr Rgb log = Colors::BLUE;
   static constexpr Rgb age = Colors::PURPLE;
   static constexpr Rgb fps = Colors::GREEN;
+  static constexpr Rgb read = Colors::RED;     // Robot pose over ADS.
+  static constexpr Rgb period = Colors::GREEN; // Between two robot polls.
 
   // People, in the color image and in 3D.
   static constexpr Rgb person_keypoint = Colors::CYAN;

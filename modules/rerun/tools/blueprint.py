@@ -53,7 +53,8 @@ def world_tab():
 
 
 def health_tab(serials):
-    """Latency and fps per camera, in separate plots since units differ."""
+    """Latency and fps per camera, in separate plots since units differ.
+    Robot poll timings in one more plot, from the manager."""
     cameras = []
     for s in serials:
         origin = f"/cams/{s}/health"
@@ -66,7 +67,9 @@ def health_tab(serials):
             name=f"{s} fps", origin=origin, contents=["$origin/fps"]
         )
         cameras.append(rrb.Vertical(latency, fps))
-    return rrb.Grid(*cameras, name="Health")
+    # Every robot in one plot: the manager names each series "<id> <timing>".
+    robots = rrb.TimeSeriesView(name="Robots (ms)", origin="/robots")
+    return rrb.Grid(*cameras, robots, name="Health")
 
 
 def blueprint(serials):
