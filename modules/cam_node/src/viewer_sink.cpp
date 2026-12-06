@@ -1,5 +1,7 @@
 #include "viewer_sink.hpp"
+
 #include "frames.hpp"
+#include <colors.hpp>
 
 #include <fmt/format.h>
 
@@ -8,6 +10,8 @@
 #include <utility>
 
 namespace viewer {
+
+using rerun_logger::RerunColors;
 
 rerun::Pinhole pinhole(const rs2_intrinsics &intrinsics) {
   // Column-major 3x3 projection matrix.
@@ -102,7 +106,8 @@ rerun::Points2D keypoints(const std::vector<Detection2D> &detections) {
       if (keypoint.confidence >= keypoint_confidence_threshold)
         points.emplace_back(static_cast<float>(keypoint.x),
                             static_cast<float>(keypoint.y));
-  return rerun::Points2D(std::move(points));
+  return rerun::Points2D(std::move(points))
+      .with_colors({RerunColors::person_keypoint});
 }
 
 rerun::Points3D keypoints_3d(const std::vector<geometry::Detection3D> &poses,
@@ -113,7 +118,9 @@ rerun::Points3D keypoints_3d(const std::vector<geometry::Detection3D> &poses,
       if (keypoint.point)
         points.emplace_back(keypoint.point->x, keypoint.point->y,
                             keypoint.point->z);
-  return rerun::Points3D(std::move(points)).with_radii({radius_m});
+  return rerun::Points3D(std::move(points))
+      .with_radii({radius_m})
+      .with_colors({RerunColors::person_keypoint});
 }
 
 rerun::LineStrips2D skeletons(const std::vector<Detection2D> &detections) {
@@ -134,7 +141,8 @@ rerun::LineStrips2D skeletons(const std::vector<Detection2D> &detections) {
           {static_cast<float>(q.x), static_cast<float>(q.y)}});
     }
   }
-  return rerun::LineStrips2D(std::move(limbs));
+  return rerun::LineStrips2D(std::move(limbs))
+      .with_colors({RerunColors::person_limb});
 }
 
 rerun::LineStrips3D
@@ -153,7 +161,9 @@ skeletons_3d(const std::vector<geometry::Detection3D> &poses, float radius_m) {
           {p->x, p->y, p->z}, {q->x, q->y, q->z}});
     }
   }
-  return rerun::LineStrips3D(std::move(limbs)).with_radii({radius_m});
+  return rerun::LineStrips3D(std::move(limbs))
+      .with_radii({radius_m})
+      .with_colors({RerunColors::person_limb});
 }
 
 } // namespace viewer
@@ -173,7 +183,19 @@ ViewerSink::ViewerSink(
     std::unique_ptr<rerun_logger::ViewerConnection> connection,
     RerunConfig settings, Warn warn)
     : viewer_(std::move(connection)), settings_(settings),
-      warn_(std::move(warn)) {}
+      warn_(std::move(warn)) {
+  using rerun_logger::RerunColors;
+  using rerun_logger::series_line;
+  // Fixed colors and names, else Rerun picks them from the path.
+  viewer_->log_static("health/wait_ms", series_line(RerunColors::wait, "wait"));
+  viewer_->log_static("health/detect_ms",
+                      series_line(RerunColors::detect, "detect"));
+  viewer_->log_static("health/deproject_ms",
+                      series_line(RerunColors::deproject, "deproject"));
+  viewer_->log_static("health/log_ms", series_line(RerunColors::log, "log"));
+  viewer_->log_static("health/age_ms", series_line(RerunColors::age, "age"));
+  viewer_->log_static("health/fps", series_line(RerunColors::fps, "fps"));
+}
 
 void ViewerSink::calibration(const geometry::Calibration &calibration) {
   // Color is the root frame; depth is placed relative to it.

@@ -1,5 +1,7 @@
 #include "viewer_sink.hpp"
 
+#include <colors.hpp>
+
 #include <fmt/format.h>
 
 #include <array>
@@ -28,6 +30,8 @@ rerun::Transform3D transform(const Transform &child_to_parent) {
 
 namespace {
 
+using rerun_logger::RerunColors;
+
 rerun::components::Position3D position(const Point3 &point) {
   return {static_cast<float>(point[0]), static_cast<float>(point[1]),
           static_cast<float>(point[2])};
@@ -53,9 +57,9 @@ void ViewerSink::robot(const WorldRobot &state) {
       std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
 
   const std::string root = "robots/" + state.id;
-  viewer_->log(
-      root + "/tcp",
-      rerun::Points3D({position(state.tcp)}).with_radii({sizes_.tcp_radius_m}));
+  viewer_->log(root + "/tcp", rerun::Points3D({position(state.tcp)})
+                                  .with_radii({sizes_.tcp_radius_m})
+                                  .with_colors({RerunColors::robot_tcp}));
   if (!state.joints)
     return;
   std::vector<rerun::components::Position3D> joints;
@@ -66,13 +70,14 @@ void ViewerSink::robot(const WorldRobot &state) {
                        static_cast<float>(joint[1]),
                        static_cast<float>(joint[2]));
   }
-  viewer_->log(
-      root + "/joints",
-      rerun::Points3D(std::move(joints)).with_radii({sizes_.joint_radius_m}));
+  viewer_->log(root + "/joints", rerun::Points3D(std::move(joints))
+                                     .with_radii({sizes_.joint_radius_m})
+                                     .with_colors({RerunColors::robot_joint}));
   viewer_->log(
       root + "/links",
       rerun::LineStrips3D(rerun::components::LineStrip3D(std::move(chain)))
-          .with_radii({sizes_.link_radius_m}));
+          .with_radii({sizes_.link_radius_m})
+          .with_colors({RerunColors::robot_link}));
 }
 
 void ViewerSink::closest_points(const std::string &robot_id,
@@ -93,5 +98,6 @@ void ViewerSink::closest_points(const std::string &robot_id,
       rerun::LineStrips3D(rerun::components::LineStrip3D(
                               {vec(closest->robot), vec(closest->person)}))
           .with_radii({sizes_.closest_radius_m})
+          .with_colors({RerunColors::closest_points})
           .with_labels({fmt::format("{:.2f} m", closest->meters)}));
 }
