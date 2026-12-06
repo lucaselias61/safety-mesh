@@ -6,6 +6,7 @@
 #include "robot_pose.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -30,9 +31,10 @@ public:
   explicit Logger(LogLevel level = LogLevel::info);
 
   /// @brief Reads LOG_LEVEL (default info), RERUN_HOST and RERUN_PORT.
+  /// @param config_dir rerun.json sets the drawing sizes.
   /// @details Bad values warn and fall back. The viewer never stops the
   /// manager.
-  static Logger from_env();
+  static Logger from_env(const std::filesystem::path &config_dir);
 
   Logger(Logger &&) noexcept;
   Logger &operator=(Logger &&) noexcept;

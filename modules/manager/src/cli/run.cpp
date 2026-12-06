@@ -45,8 +45,8 @@ struct Threads {
 };
 
 void run() {
-  Logger logger = Logger::from_env();
   const RunSettings settings = run_settings();
+  Logger logger = Logger::from_env(settings.config_dir);
   const ManagerConfig config =
       load_manager_config(settings.config_dir, camera_serials());
   for (const auto &robot : config.robots)

@@ -36,8 +36,9 @@ rerun::components::Position3D position(const Point3 &point) {
 } // namespace
 
 ViewerSink::ViewerSink(
-    std::unique_ptr<rerun_logger::ViewerConnection> connection)
-    : viewer_(std::move(connection)) {}
+    std::unique_ptr<rerun_logger::ViewerConnection> connection,
+    RerunConfig sizes)
+    : viewer_(std::move(connection)), sizes_(sizes) {}
 
 void ViewerSink::cameras(const std::vector<CameraConfig> &cameras) {
   for (const auto &camera : cameras)
@@ -52,8 +53,9 @@ void ViewerSink::robot(const WorldRobot &state) {
       std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
 
   const std::string root = "robots/" + state.id;
-  viewer_->log(root + "/tcp", rerun::Points3D({position(state.tcp)})
-                                  .with_radii({viewer::tcp_radius_m}));
+  viewer_->log(
+      root + "/tcp",
+      rerun::Points3D({position(state.tcp)}).with_radii({sizes_.tcp_radius_m}));
   if (!state.joints)
     return;
   std::vector<rerun::components::Position3D> joints;
@@ -66,11 +68,11 @@ void ViewerSink::robot(const WorldRobot &state) {
   }
   viewer_->log(
       root + "/joints",
-      rerun::Points3D(std::move(joints)).with_radii({viewer::joint_radius_m}));
+      rerun::Points3D(std::move(joints)).with_radii({sizes_.joint_radius_m}));
   viewer_->log(
       root + "/links",
       rerun::LineStrips3D(rerun::components::LineStrip3D(std::move(chain)))
-          .with_radii({viewer::link_radius_m}));
+          .with_radii({sizes_.link_radius_m}));
 }
 
 void ViewerSink::closest_points(const std::string &robot_id,
@@ -90,6 +92,6 @@ void ViewerSink::closest_points(const std::string &robot_id,
       path,
       rerun::LineStrips3D(rerun::components::LineStrip3D(
                               {vec(closest->robot), vec(closest->person)}))
-          .with_radii({viewer::closest_radius_m})
+          .with_radii({sizes_.closest_radius_m})
           .with_labels({fmt::format("{:.2f} m", closest->meters)}));
 }

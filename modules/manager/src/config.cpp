@@ -180,6 +180,23 @@ CameraConfig load_camera_config(const std::filesystem::path &path,
   }
 }
 
+RerunConfig load_rerun_config(const fs::path &path) {
+  try {
+    const auto json = load_json(path);
+    const auto radius = [&json](const char *key) {
+      const auto value = json.at(key).get<float>();
+      if (!(value > 0))
+        throw std::runtime_error(std::string(key) + " must be positive");
+      return value;
+    };
+    return {radius("joint_radius_m"), radius("link_radius_m"),
+            radius("tcp_radius_m"), radius("closest_radius_m")};
+  } catch (const std::exception &error) {
+    throw std::runtime_error("Invalid Rerun file " + path.string() + ": " +
+                             error.what());
+  }
+}
+
 ManagerConfig load_manager_config(const fs::path &directory,
                                   const std::vector<std::string> &serials) {
   ManagerConfig config;

@@ -1,0 +1,6 @@
+{
+  "joint_radius_m": 0.03,
+  "link_radius_m": 0.015,
+  "tcp_radius_m": 0.02,
+  "closest_radius_m": 0.005
+}

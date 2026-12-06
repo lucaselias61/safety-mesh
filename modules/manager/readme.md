@@ -136,6 +136,9 @@ Every poll also logs the distance from each robot to the closest person, with
   (or the calibrate service in cam_node's `compose.tools.yaml`). An invalid file stops the start.
   - Every camera in `CAMERA_SERIALS` needs one, or the manager does not start.
 - A missing `robots` folder means no robots.
+- `rerun.json`: sizes of the joints, links, TCP and closest-person line in
+  Rerun, in meters. Read only with `RERUN_HOST` set. A missing or invalid file
+  turns Rerun off with a warning.
 - `MANAGER_AMS_NET_ID` is this machine's AMS Net ID. It must match the static
   route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.

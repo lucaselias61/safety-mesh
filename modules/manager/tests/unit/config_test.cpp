@@ -1,4 +1,5 @@
-// Checks load_manager_config on a config folder written to a temp folder.
+// Checks load_manager_config and load_rerun_config on files written to a temp
+// folder.
 
 #include "config.hpp"
 
@@ -167,6 +168,37 @@ void test_invalid() {
   CHECK(rejects(config_dir({robot_json()}), "9999"));
 }
 
+void test_rerun() {
+  const auto dir = config_dir({});
+  write(dir / "rerun.json", R"({"joint_radius_m": 0.03, "link_radius_m": 0.015,
+    "tcp_radius_m": 0.02, "closest_radius_m": 0.005})");
+  const RerunConfig sizes = load_rerun_config(dir / "rerun.json");
+  CHECK(sizes.joint_radius_m == 0.03f && sizes.closest_radius_m == 0.005f);
+
+  const auto rejects_rerun = [&dir](const std::string &text) {
+    write(dir / "rerun.json", text);
+    try {
+      load_rerun_config(dir / "rerun.json");
+    } catch (const std::runtime_error &) {
+      return true;
+    }
+    return false;
+  };
+  // Missing key.
+  CHECK(rejects_rerun(R"({"joint_radius_m": 0.03})"));
+  // Not positive.
+  CHECK(rejects_rerun(R"({"joint_radius_m": 0, "link_radius_m": 0.015,
+    "tcp_radius_m": 0.02, "closest_radius_m": 0.005})"));
+  // Missing file.
+  bool missing_rejected = false;
+  try {
+    load_rerun_config(dir / "missing.json");
+  } catch (const std::runtime_error &) {
+    missing_rejected = true;
+  }
+  CHECK(missing_rejected);
+}
+
 } // namespace
 
 int main() {
@@ -175,6 +207,7 @@ int main() {
   test_null_dh();
   test_invalid();
   test_run_settings();
+  test_rerun();
   if (failures > 0) {
     std::printf("%d check(s) failed\n", failures);
     return 1;

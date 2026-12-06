@@ -45,7 +45,8 @@ Logger::Logger(Logger &&) noexcept = default;
 Logger &Logger::operator=(Logger &&) noexcept = default;
 Logger::~Logger() = default;
 
-Logger Logger::from_env() {
+Logger
+Logger::from_env([[maybe_unused]] const std::filesystem::path &config_dir) {
   Logger logger;
   const std::string level_text = env("LOG_LEVEL");
   if (!level_text.empty()) {
@@ -59,10 +60,11 @@ Logger Logger::from_env() {
 #ifdef MANAGER_WITH_RERUN
   try {
     if (const auto settings = rerun_logger::settings_from_env()) {
+      const RerunConfig sizes = load_rerun_config(config_dir / "rerun.json");
       // Empty root: the manager logs cams/<serial> and robots/<id>.
       auto connection = rerun_logger::ViewerConnection::connect(*settings, "");
       logger.info("Logging to Rerun at " + connection->url());
-      logger.viewer_.reset(new ViewerSink(std::move(connection)));
+      logger.viewer_.reset(new ViewerSink(std::move(connection), sizes));
     }
   } catch (const std::exception &e) {
     logger.warn(std::string("Rerun: ") + e.what() + "; not logging");
@@ -70,7 +72,7 @@ Logger Logger::from_env() {
 #else
   if (!env("RERUN_HOST").empty())
     logger.warn("RERUN_HOST is set, but the manager was built without Rerun "
-                "(-DMANAGER_RERUN=OFF); not logging");
+                "(-DMANAGER_RERUN=OFF)");
 #endif
   return logger;
 }

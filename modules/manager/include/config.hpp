@@ -65,6 +65,19 @@ struct ManagerConfig {
 ManagerConfig load_manager_config(const std::filesystem::path &directory,
                                   const std::vector<std::string> &serials);
 
+/// Sizes of what the manager draws in Rerun, from config/rerun.json. Meters.
+struct RerunConfig {
+  float joint_radius_m;   // Robot joint.
+  float link_radius_m;    // Robot link.
+  float tcp_radius_m;     // Robot TCP.
+  float closest_radius_m; // Line to the closest person.
+};
+
+/// @brief Loads config/rerun.json.
+/// @throws std::runtime_error naming the file, if it is missing, invalid or a
+/// radius is not positive.
+RerunConfig load_rerun_config(const std::filesystem::path &path);
+
 /// @return The value of the env var, or "" if unset.
 std::string env(const char *var_name);
 
