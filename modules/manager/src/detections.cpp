@@ -2,6 +2,20 @@
 
 #include <utility>
 
+void LatestDetections::update(const WorldDetections &detections) {
+  const auto locked = lock();
+  by_serial_[detections.serial] = detections;
+}
+
+std::vector<WorldDetections> LatestDetections::copy() const {
+  const auto locked = lock();
+  std::vector<WorldDetections> all;
+  all.reserve(by_serial_.size());
+  for (const auto &[serial, detections] : by_serial_)
+    all.push_back(detections);
+  return all;
+}
+
 WorldDetections detection_to_world(const comm::DetectionTelegram &telegram,
                                    const Transform &camera_to_world) {
   WorldDetections detections{telegram.serial(),

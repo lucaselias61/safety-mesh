@@ -53,6 +53,17 @@ void test_to_world() {
   CHECK(near(p[0], -1) && near(p[1], 1) && near(p[2], 3));
 }
 
+void test_latest() {
+  LatestDetections latest;
+  latest.update({"a", 0, 10, true, {}});
+  latest.update({"b", 0, 20, true, {}});
+  latest.update({"a", 1, 30, true, {}}); // Replaces only a.
+  const auto all = latest.copy();
+  CHECK(all.size() == 2);
+  CHECK(all[0].serial == "a" && all[0].timestamp_ns == 30);
+  CHECK(all[1].serial == "b" && all[1].timestamp_ns == 20);
+}
+
 void test_poller() {
   std::vector<std::string> warnings;
   DetectionPoller poller(0, {{"cam", camera_to_world, 0.1, {}}},
@@ -104,6 +115,7 @@ void test_sequence() {
 
 int main() {
   test_to_world();
+  test_latest();
   test_poller();
   test_sequence();
   std::printf(failures ? "detections tests FAILED\n"

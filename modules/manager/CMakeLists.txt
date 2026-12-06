@@ -8,6 +8,7 @@ endif()
 find_package(CLI11 CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 # Standalone builds pull in the shared comm module directly.
 if(NOT TARGET comm_protobuf)
@@ -18,6 +19,7 @@ endif()
 add_library(manager_core STATIC
     src/config.cpp
     src/detections.cpp
+    src/distances.cpp
     src/kinematics.cpp
     src/robot_pose.cpp
     src/transform.cpp
@@ -27,6 +29,7 @@ target_include_directories(manager_core PUBLIC include)
 target_link_libraries(manager_core PUBLIC
     comm_ads
     comm_telegram
+    Threads::Threads
     nlohmann_json::nlohmann_json
 )
 

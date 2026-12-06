@@ -1,6 +1,15 @@
 #pragma once
+
+#include <atomic>
 #include <csignal>
 
-inline volatile std::sig_atomic_t shutdown_requested = 0;
+/// Read by every thread.
+inline std::atomic<bool> shutdown_requested{false};
+// Signal handlers may only use lock-free atomics.
+static_assert(std::atomic<bool>::is_always_lock_free);
 
-inline void handle_shutdown(int) { shutdown_requested = 1; }
+/// The first signal asks for a clean stop, the second one kills the process.
+inline void handle_shutdown(int signal) {
+  shutdown_requested = true;
+  std::signal(signal, SIG_DFL);
+}

@@ -39,7 +39,7 @@ std::optional<std::vector<DhJoint>> parse_dh(const nlohmann::json &joints) {
   return dh;
 }
 
-RobotConfig load_robot(const fs::path &path) {
+RobotConfig load_robot_config(const fs::path &path) {
   try {
     const auto json = load_json(path);
     const auto &plc = json.at("plc");
@@ -67,7 +67,46 @@ std::vector<fs::path> json_files(const fs::path &folder) {
   return files;
 }
 
+struct Range {
+  double min;
+  double max;
+};
+
+/// @return The env var as a number in range, or fallback if unset.
+/// @throws std::runtime_error if it is not a number in range.
+double env_number(const char *var_name, double fallback, Range range) {
+  const std::string text = env(var_name);
+  if (text.empty())
+    return fallback;
+  std::size_t used = 0;
+  double number = 0;
+  try {
+    number = std::stod(text, &used);
+  } catch (const std::exception &) {
+    used = 0;
+  }
+  if (used != text.size() || !(number >= range.min && number <= range.max))
+    throw std::runtime_error(
+        std::string(var_name) + " must be a number from " +
+        std::to_string(static_cast<int>(range.min)) + " to " +
+        std::to_string(static_cast<int>(range.max)) + ", got '" + text + "'");
+  return number;
+}
+
+/// @return The env var in milliseconds, from 1 to 60000, or fallback if unset.
+std::chrono::milliseconds env_ms(const char *var_name,
+                                 std::chrono::milliseconds fallback) {
+  const double ms =
+      env_number(var_name, static_cast<double>(fallback.count()), {1, 60000});
+  return std::chrono::milliseconds(static_cast<long>(ms));
+}
+
 } // namespace
+
+std::string env(const char *var_name) {
+  const char *var_value = std::getenv(var_name);
+  return var_value ? var_value : "";
+}
 
 nlohmann::json load_json(const std::filesystem::path &path) {
   std::ifstream file(path);
@@ -77,8 +116,7 @@ nlohmann::json load_json(const std::filesystem::path &path) {
 }
 
 std::vector<std::string> camera_serials() {
-  const char *value = std::getenv("CAMERA_SERIALS");
-  std::istringstream list(value ? value : "");
+  std::istringstream list(env("CAMERA_SERIALS"));
   std::vector<std::string> serials;
   for (std::string serial; std::getline(list, serial, ',');)
     if (!serial.empty())
@@ -89,10 +127,23 @@ std::vector<std::string> camera_serials() {
 }
 
 std::string manager_ams_net_id() {
-  const char *value = std::getenv("MANAGER_AMS_NET_ID");
-  if (!value || !*value)
+  auto net_id = env("MANAGER_AMS_NET_ID");
+  if (net_id.empty())
     throw std::runtime_error("Set MANAGER_AMS_NET_ID, see .env.example");
-  return value;
+  return net_id;
+}
+
+RunSettings run_settings() {
+  RunSettings settings;
+  if (const auto dir = env("MANAGER_CONFIG_DIR"); !dir.empty())
+    settings.config_dir = dir;
+  if (!fs::is_directory(settings.config_dir))
+    throw std::runtime_error("MANAGER_CONFIG_DIR " +
+                             settings.config_dir.string() + " is not a folder");
+  settings.rate_hz = env_number("MANAGER_RATE_HZ", settings.rate_hz, {1, 1000});
+  settings.stale_after = env_ms("MANAGER_STALE_MS", settings.stale_after);
+  settings.ads_timeout = env_ms("MANAGER_ADS_TIMEOUT_MS", settings.ads_timeout);
+  return settings;
 }
 
 Transform parse_transform(const nlohmann::json &rows, const std::string &name) {
@@ -138,7 +189,7 @@ ManagerConfig load_manager_config(const fs::path &directory,
 
   std::set<std::string> ids;
   for (const auto &path : json_files(directory / "robots")) {
-    auto robot = load_robot(path);
+    auto robot = load_robot_config(path);
     if (!ids.insert(robot.id).second)
       throw std::runtime_error("Robot id " + robot.id + " in " + path.string() +
                                " is used twice");
@@ -148,8 +199,7 @@ ManagerConfig load_manager_config(const fs::path &directory,
 }
 
 std::uint16_t manager_port() {
-  const char *value = std::getenv("MANAGER_PORT");
-  const std::string text = value ? value : "";
+  const std::string text = env("MANAGER_PORT");
   if (text.empty())
     throw std::runtime_error("Set MANAGER_PORT, see .env.example");
   const bool digits =

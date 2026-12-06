@@ -65,21 +65,33 @@ Written in C++ because the Manager needs reliable state handling, safe concurren
 
 ```sh
 ./scripts/build.sh                 # RERUN=OFF builds without the viewer
-set -a; . ./.env; set +a           # CAMERA_SERIALS, MANAGER_AMS_NET_ID, MANAGER_PORT, LOG_LEVEL, RERUN_HOST
-./bin/manager run                  # --config-dir config (default)
+set -a; . ./.env; set +a           # see .env.example
+./bin/manager run
 ```
 
-`run` loads the config, logs the camera poses once, then polls every robot's
-PLC (`--rate`, default 10 per second) until Ctrl+C. ADS errors warn once and
-retry every poll.
+`run` loads the config, logs the camera poses once, then runs until Ctrl+C. Press
+it twice to stop without waiting for a PLC.
 
-Between polls it receives cam_node telegrams on UDP `MANAGER_PORT` and moves
+- One thread per robot polls its PLC (`MANAGER_RATE_HZ`, default 50 per second). ADS errors
+  warn once and retry every poll. A slow PLC does not delay the others.
+- The main thread receives the cameras.
+
+It receives cam_node telegrams on UDP `MANAGER_PORT` and moves
 their keypoints to the world frame. `LOG_LEVEL=debug` prints each one.
 
 - Dropped: bad datagrams, cameras not in `CAMERA_SERIALS`, and telegrams
   not newer than the camera's last one. Each problem warns once.
 
-`run` loads the config folder (`--config-dir`, default `config`):
+Every poll also logs the distance from each robot to the closest person, with
+`LOG_LEVEL=debug`.
+
+- Checks every robot link, from the base through the joints to the TCP.
+- Without DH values there are no distances, only a warning.
+- Robot and body thickness are not subtracted, so the real gap is smaller.
+- If a position (robot or people) is not updated for `MANAGER_STALE_MS` (default 500
+  ms), it is ignored.
+
+`run` loads the config folder (`MANAGER_CONFIG_DIR`, default `config`):
 
 - `robots/*.json`: one file per robot. Adding a robot is adding its file.
   - `id`, `model`, `plc` (`ip`, `net_id`, `port`, `symbol`) and `joints` (DH
@@ -94,8 +106,8 @@ their keypoints to the world frame. `LOG_LEVEL=debug` prints each one.
 - `MANAGER_AMS_NET_ID` is this machine's AMS Net ID. It must match the static
   route on the PLC.
 - The PLC sends the TCP in millimeters and joints in degrees.
-- Joint positions need every DH value in the robot file. While any is `null`,
-  only the TCP is logged.
+- Joint positions and distances need every DH value in the robot file. While
+  any is `null`, only the TCP is logged.
 
 With `RERUN_HOST` set, the camera poses go to `cams/<serial>` in the shared
 recording, so cam_node's images, point clouds and keypoints appear in the world

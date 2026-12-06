@@ -3,6 +3,7 @@
 #include "config.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -72,6 +73,50 @@ bool rejects(const fs::path &dir, const std::string &serial = "1234") {
   return false;
 }
 
+void set(const char *name, const char *value) {
+  if (value)
+    setenv(name, value, 1);
+  else
+    unsetenv(name);
+}
+
+void test_run_settings() {
+  for (const char *name : {"MANAGER_CONFIG_DIR", "MANAGER_RATE_HZ",
+                           "MANAGER_STALE_MS", "MANAGER_ADS_TIMEOUT_MS"})
+    set(name, nullptr);
+  set("MANAGER_CONFIG_DIR", ".");
+  auto settings = run_settings();
+  CHECK(settings.rate_hz == 50.0);
+  CHECK(settings.stale_after.count() == 500);
+  CHECK(settings.ads_timeout.count() == 100);
+
+  set("MANAGER_RATE_HZ", "20");
+  set("MANAGER_STALE_MS", "300");
+  set("MANAGER_ADS_TIMEOUT_MS", "20");
+  settings = run_settings();
+  CHECK(settings.rate_hz == 20.0);
+  CHECK(settings.stale_after.count() == 300);
+  CHECK(settings.ads_timeout.count() == 20);
+
+  for (const char *rate : {"0", "fast", "50hz", "2000"}) {
+    set("MANAGER_RATE_HZ", rate);
+    try {
+      run_settings();
+      CHECK(false);
+    } catch (const std::runtime_error &) {
+    }
+  }
+  set("MANAGER_RATE_HZ", nullptr);
+
+  set("MANAGER_CONFIG_DIR", "no_such_folder");
+  try {
+    run_settings();
+    CHECK(false);
+  } catch (const std::runtime_error &) {
+  }
+  set("MANAGER_CONFIG_DIR", nullptr);
+}
+
 void test_valid() {
   const auto config = load_manager_config(config_dir({robot_json()}), {"1234"});
   CHECK(config.cameras.size() == 1);
@@ -129,6 +174,7 @@ int main() {
   test_empty();
   test_null_dh();
   test_invalid();
+  test_run_settings();
   if (failures > 0) {
     std::printf("%d check(s) failed\n", failures);
     return 1;

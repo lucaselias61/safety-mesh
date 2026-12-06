@@ -65,6 +65,9 @@ struct ManagerConfig {
 ManagerConfig load_manager_config(const std::filesystem::path &directory,
                                   const std::vector<std::string> &serials);
 
+/// @return The value of the env var, or "" if unset.
+std::string env(const char *var_name);
+
 /// @brief Parses a JSON file.
 /// @throws std::runtime_error if it cannot be opened, nlohmann::json's
 /// parse_error if it is not valid JSON.
@@ -83,6 +86,18 @@ std::string manager_ams_net_id();
 /// cam_node.
 /// @throws std::runtime_error if unset or not a port from 1 to 65535.
 std::uint16_t manager_port();
+
+/// Run command settings.
+struct RunSettings {
+  std::filesystem::path config_dir = "config"; // MANAGER_CONFIG_DIR
+  double rate_hz = 50.0;                       // MANAGER_RATE_HZ
+  std::chrono::milliseconds stale_after{500};  // MANAGER_STALE_MS
+  std::chrono::milliseconds ads_timeout{100};  // MANAGER_ADS_TIMEOUT_MS
+};
+
+/// @brief Reads the optional env vars of RunSettings.
+/// @throws std::runtime_error if a value is invalid.
+RunSettings run_settings();
 
 /// @brief Reads a 4x4 rigid transform written as rows.
 /// @param name Key name for error messages, e.g. "camera_to_world".

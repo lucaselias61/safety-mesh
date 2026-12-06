@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -33,6 +34,25 @@ struct WorldDetections {
   std::int64_t timestamp_ns; // Capture time, Unix epoch.
   bool calibration_valid;
   std::vector<WorldPerson> persons;
+};
+
+/// Last detections of each camera. Thread-safe.
+class LatestDetections {
+public:
+  /// Replaces the camera's last detections.
+  void update(const WorldDetections &detections);
+
+  /// @return A copy, one entry per camera.
+  std::vector<WorldDetections> copy() const;
+
+private:
+  /// Locked until the returned object is destroyed.
+  [[nodiscard]] std::lock_guard<std::mutex> lock() const {
+    return std::lock_guard<std::mutex>(mutex_);
+  }
+
+  mutable std::mutex mutex_;
+  std::map<std::string, WorldDetections> by_serial_;
 };
 
 /// Moves a telegram's keypoints from its camera frame to the world.

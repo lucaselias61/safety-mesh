@@ -21,8 +21,8 @@ class ViewerSink;
 
 /// @brief The manager's single logging front end: decides what goes where.
 /// @details Text at or above the level: debug/info to stdout, warn/error to
-/// stderr. Camera poses and robots also go to Rerun if set up. Not
-/// thread-safe.
+/// stderr. Camera poses and robots also go to Rerun if set up.
+/// Thread-safe, except moving it.
 class Logger {
 public:
   /// Text only, no viewer.
@@ -53,6 +53,9 @@ public:
 
   /// Logs one robot poll.
   void robot(const WorldRobot &state);
+
+  /// Logs the smallest distance between a robot and any person.
+  void distance(const std::string &robot_id, double meters);
 
   /// Logs one camera's telegram, in the world frame.
   void detections(const WorldDetections &detections);

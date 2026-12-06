@@ -7,19 +7,16 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include <cstdlib>
 #include <iostream>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
 namespace {
 
-/// @return The value of the environment variable, or "" if unset.
-std::string env(const char *name) {
-  const char *value = std::getenv(name);
-  return value ? value : "";
-}
+/// One message at a time, from any thread.
+std::mutex output_mutex;
 
 } // namespace
 
@@ -81,14 +78,17 @@ Logger Logger::from_env() {
 void Logger::write(LogLevel level, std::string_view message) const {
   if (!enabled(level))
     return;
+  const std::lock_guard lock(output_mutex);
   auto &out = level >= LogLevel::warn ? std::cerr : std::cout;
   out << message << '\n';
 }
 
 void Logger::cameras(const std::vector<CameraConfig> &cameras) {
 #ifdef MANAGER_WITH_RERUN
-  if (viewer_)
+  if (viewer_) {
+    const std::lock_guard lock(output_mutex);
     viewer_->cameras(cameras);
+  }
 #endif
   for (const auto &camera : cameras) {
     const auto &t = camera.camera_to_world;
@@ -101,13 +101,21 @@ void Logger::cameras(const std::vector<CameraConfig> &cameras) {
 
 void Logger::robot(const WorldRobot &state) {
 #ifdef MANAGER_WITH_RERUN
-  if (viewer_)
+  if (viewer_) {
+    const std::lock_guard lock(output_mutex);
     viewer_->robot(state);
+  }
 #endif
   if (!enabled(LogLevel::debug))
     return;
   debug(fmt::format("Robot {} cycle {} tcp [{:.3f}] m{}", state.id, state.cycle,
                     fmt::join(state.tcp, " "), state.stale ? " STALE" : ""));
+}
+
+void Logger::distance(const std::string &robot_id, double meters) {
+  if (!enabled(LogLevel::debug))
+    return;
+  debug(fmt::format("Robot {}: closest person {:.2f} m", robot_id, meters));
 }
 
 void Logger::detections(const WorldDetections &detections) {
