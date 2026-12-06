@@ -96,7 +96,8 @@ docker compose -f compose.test.yaml run --rm test-manager-live  # every robot's 
   within 1 s and prints the TCP in the world frame.
 - Natively: build with `-DMANAGER_LIVE_TESTS=ON`, then `ctest --test-dir <build> -L live`.
 - `manager pose --id <robot>` shows one robot's PLC values on one updating
-  line until Ctrl+C. In Docker: `docker compose run --rm manager pose --id <robot>`.
+  line until Ctrl+C. In Docker:
+  `docker compose -f compose.tools.yaml run --rm cli pose --id <robot>`.
   - `--world` shows the joints and TCP in the world frame instead, in meters.
     Needs the DH values. Compare with a measured point to check the DH values
     and `base_to_world`.

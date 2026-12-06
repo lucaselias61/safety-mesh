@@ -32,5 +32,5 @@ pre_bump_hooks = [
 path = "modules/manager"
 pre_bump_hooks = [
   '''perl -pi -e 's/^(#define MANAGER_VERSION ")[^"]*"/${1}{{version}}"/' include/version.hpp''',
-  '''perl -pi -e 's/(safety-mesh-manager:)[0-9][^\s]*/${1}{{version}}/' compose.yaml''',
+  '''perl -pi -e 's/(safety-mesh-manager:)[0-9][^\s]*/${1}{{version}}/' compose*.yaml''',
 ]

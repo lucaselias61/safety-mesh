@@ -1,0 +1,33 @@
+# One-off manager commands. Run with `run --rm`, never `up`.
+#   docker compose -f compose.tools.yaml run --rm cli pose --id <robot>
+#   docker compose -f compose.tools.yaml run --rm cli pose --id <robot> --world
+# - Profile tools: `up` starts nothing. `run` starts the named service anyway.
+# - No restart policy, so a failed command is not run again.
+name: manager-tools
+
+services:
+  # Any manager command. Arguments after get passed through.
+  cli:
+    profiles: [tools]
+    image: safety-mesh-manager:0.2.0
+    build:
+      context: .
+      target: runtime
+      additional_contexts:
+        rerun: ../rerun
+        comm: ../comm
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+        RERUN: ${RERUN:-ON}
+    init: true
+    env_file: .env
+    environment:
+      MANAGER_CONFIG_DIR: /opt/manager/config
+    volumes:
+      - type: bind
+        source: ./config
+        target: /opt/manager/config
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["/opt/manager/bin/manager"]
