@@ -1,4 +1,4 @@
 #pragma once
 
 // Bumped by `cog bump --package manager`; do not edit by hand.
-#define MANAGER_VERSION "0.2.0"
+#define MANAGER_VERSION "0.3.0"

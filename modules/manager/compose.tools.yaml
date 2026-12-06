@@ -9,7 +9,7 @@ services:
   # Any manager command. Arguments after get passed through.
   cli:
     profiles: [tools]
-    image: safety-mesh-manager:0.2.0
+    image: safety-mesh-manager:0.3.0
     build:
       context: .
       target: runtime

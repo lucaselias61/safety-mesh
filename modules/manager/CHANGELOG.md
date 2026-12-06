@@ -2,6 +2,31 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## manager-0.3.0 - 2026-12-06
+#### Features
+- (**manager**) log each robot's poll timings to Rerun - (74893a7) - lucaselias61
+- (**manager**) Rerun drawing sizes from config/rerun.json - (f02130e) - lucaselias61
+- (**manager**)  closest person-robots points in Rerun - (48ddc38) - lucaselias61
+- (**manager**) refuse to start without DH values - (0cc160e) - lucaselias61
+- (**manager**) add compose.tools.yaml with a cli service - (51c2d4c) - lucaselias61
+- (**manager**) add --world to manager pose - (3b8a3bf) - lucaselias61
+- (**manager**) add Dockerfile and compose files - (f8f500a) - lucaselias61
+- (**manager**) log closest people with one thread per robot - (54d1006) - lucaselias61
+- (**manager**) receive camera detections and add a guard per robot - (38e2c9b) - lucaselias61
+- (**rerun**) add a shared RerunColors palette for cam_node and manager - (a448b1b) - lucaselias61
+#### Tests
+- (**manager**) split unit and live tests, add a live PLC test - (d9c6912) - lucaselias61
+#### Build system
+- use one core library per module and auto-detect tests - (2d009d7) - lucaselias61
+#### Refactoring
+- (**cam_node**) replace compose.calibrate.yaml with compose.tools.yaml - (99aa4ce) - lucaselias61
+- (**manager**) src/cli and manager pose - (d3d0557) - lucaselias61
+- (**manager**) rename ADS_LOCAL_NET_ID to MANAGER_AMS_NET_ID - (31860ac) - lucaselias61
+- (**rerun**) replace RERUN_URL with RERUN_HOST and RERUN_PORT - (e7fa709) - lucaselias61
+- move MANAGER_AMS_NET_ID value to root and new RERUN_MEMORY_LIMIT_GB - (cb744e3) - lucaselias61
+
+- - -
+
 ## manager-0.2.0 - 2026-11-29
 #### Features
 - (**comm**) add UDP transport and merge protocol into a single comm module - (0e2a3b6) - lucaselias61

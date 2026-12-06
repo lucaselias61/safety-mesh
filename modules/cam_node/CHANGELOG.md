@@ -2,6 +2,37 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## cam_node-0.6.0 - 2026-12-06
+#### Features
+- (**cam_node**) Rerun drawing settings from config/rerun.json - (f5cff2a) - lucaselias61
+- (**cam_node**) print color intrinsics at calibration start - (92502c3) - lucaselias61
+- (**cam_node**) print corners seen per frame during calibration - (8ab4e30) - lucaselias61
+- (**cam_node**) load high accuracy depth preset on stream start - (20d28af) - lucaselias61
+- (**cam_node**) add calibration thresholds, move ChArUco files to config/charuco/ - (5742611) - lucaselias61
+- (**cam_node**) separate color and depth stream size and rate - (9d123f0) - lucaselias61
+- (**comm**) add DetectionTelegram sender and receiver, send from cam_node - (c70a5ca) - lucaselias61
+- (**compose**) add third camera 141722074614 - (df95ecf) - lucaselias61
+- (**rerun**) add a shared RerunColors palette for cam_node and manager - (a448b1b) - lucaselias61
+#### Documentation
+- (**cam_node**) add ChArUco board sizing guide - (f7ffac3) - lucaselias61
+#### Build system
+- (**cam_node**) run clang-tidy in the Docker test stage - (c72df47) - lucaselias61
+- (**cam_node**) tag images with cam_node version and rename build stages - (79d09f3) - lucaselias61
+- use one core library per module and auto-detect tests - (2d009d7) - lucaselias61
+#### Refactoring
+- (**cam_node**) require CAM_NODE_CAMERA_SERIAL - (3e9ed80) - lucaselias61
+- (**cam_node**) remove CAM_NODE_CAMERA_ENABLED and comment out optional env vars - (93df005) - lucaselias61
+- (**cam_node**) prefix cam_node env vars - (a8367f7) - lucaselias61
+- (**cam_node**) rename CALIBRATION_DIR to CALIBRATION_OUT_DIR - (e842c8a) - lucaselias61
+- (**cam_node**) rename CONFIG_PATH and MODELS_PATH to CONFIG_DIR and MODELS_DIR - (cc1b5df) - lucaselias61
+- (**cam_node**) move inference settings to a config file, split env files - (fa8a95a) - lucaselias61
+- (**cam_node**) add config module, move streams and ChArUco settings to config files - (303dc19) - lucaselias61
+- (**cam_node**) replace compose.calibrate.yaml with compose.tools.yaml - (99aa4ce) - lucaselias61
+- (**cam_node**) log detections at debug level - (6f1d9cb) - lucaselias61
+- (**rerun**) replace RERUN_URL with RERUN_HOST and RERUN_PORT - (e7fa709) - lucaselias61
+
+- - -
+
 ## cam_node-0.5.0 - 2026-11-29
 #### Features
 - (**cam_node**) default extract_frames to 1280x720 - (f7aabd9) - lucaselias61

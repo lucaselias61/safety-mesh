@@ -2,7 +2,7 @@ name: manager
 
 services:
   manager:
-    image: safety-mesh-manager:0.2.0
+    image: safety-mesh-manager:0.3.0
     container_name: manager
     build:
       context: .

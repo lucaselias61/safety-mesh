@@ -12,7 +12,7 @@ services:
   # Any cam_node command. Arguments after get passed through.
   cli:
     profiles: [tools]
-    image: safety-mesh-cam-node:0.5.0-cpu
+    image: safety-mesh-cam-node:0.6.0-cpu
     build:
       context: .
       target: runtime-cpu
