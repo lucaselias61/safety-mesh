@@ -67,7 +67,7 @@ rerun::Image color_image(const rs2::video_frame &frame,
       {width, height}, model, rerun::ChannelDatatype::U8);
 }
 
-rerun::DepthImage depth_image(const rs2::depth_frame &frame) {
+rerun::DepthImage depth_image(const rs2::depth_frame &frame, double range_m) {
   const auto width = static_cast<std::uint32_t>(frame.get_width());
   const auto height = static_cast<std::uint32_t>(frame.get_height());
   // get_units() is meters per unit; Rerun wants units per meter.
@@ -76,8 +76,8 @@ rerun::DepthImage depth_image(const rs2::depth_frame &frame) {
   return rerun::DepthImage(static_cast<const std::uint16_t *>(frame.get_data()),
                            {width, height})
       .with_meter(static_cast<float>(units_per_meter))
-      .with_depth_range(rerun::components::ValueRange(
-          {0.0, depth_color_range_m * units_per_meter}));
+      .with_depth_range(
+          rerun::components::ValueRange({0.0, range_m * units_per_meter}));
 }
 
 rerun::Boxes2D boxes(const std::vector<Detection2D> &detections) {
@@ -105,14 +105,15 @@ rerun::Points2D keypoints(const std::vector<Detection2D> &detections) {
   return rerun::Points2D(std::move(points));
 }
 
-rerun::Points3D keypoints_3d(const std::vector<geometry::Detection3D> &poses) {
+rerun::Points3D keypoints_3d(const std::vector<geometry::Detection3D> &poses,
+                             float radius_m) {
   std::vector<rerun::components::Position3D> points;
   for (const auto &pose : poses)
     for (const auto &keypoint : pose.keypoints)
       if (keypoint.point)
         points.emplace_back(keypoint.point->x, keypoint.point->y,
                             keypoint.point->z);
-  return rerun::Points3D(std::move(points)).with_radii({keypoint_3d_radius_m});
+  return rerun::Points3D(std::move(points)).with_radii({radius_m});
 }
 
 rerun::LineStrips2D skeletons(const std::vector<Detection2D> &detections) {
@@ -137,7 +138,7 @@ rerun::LineStrips2D skeletons(const std::vector<Detection2D> &detections) {
 }
 
 rerun::LineStrips3D
-skeletons_3d(const std::vector<geometry::Detection3D> &poses) {
+skeletons_3d(const std::vector<geometry::Detection3D> &poses, float radius_m) {
   std::vector<rerun::components::LineStrip3D> limbs;
   for (const auto &pose : poses) {
     const auto &keypoints = pose.keypoints;
@@ -152,7 +153,7 @@ skeletons_3d(const std::vector<geometry::Detection3D> &poses) {
           {p->x, p->y, p->z}, {q->x, q->y, q->z}});
     }
   }
-  return rerun::LineStrips3D(std::move(limbs)).with_radii({limb_3d_radius_m});
+  return rerun::LineStrips3D(std::move(limbs)).with_radii({radius_m});
 }
 
 } // namespace viewer
@@ -169,8 +170,10 @@ double to_ms(std::chrono::duration<double, std::milli> duration) {
 } // namespace
 
 ViewerSink::ViewerSink(
-    std::unique_ptr<rerun_logger::ViewerConnection> connection, Warn warn)
-    : viewer_(std::move(connection)), warn_(std::move(warn)) {}
+    std::unique_ptr<rerun_logger::ViewerConnection> connection,
+    RerunConfig settings, Warn warn)
+    : viewer_(std::move(connection)), settings_(settings),
+      warn_(std::move(warn)) {}
 
 void ViewerSink::calibration(const geometry::Calibration &calibration) {
   // Color is the root frame; depth is placed relative to it.
@@ -198,8 +201,10 @@ void ViewerSink::frame(const Frames &frames,
     viewer_->log("color/detections", viewer::boxes(detections));
     viewer_->log("color/keypoints", viewer::keypoints(detections));
     viewer_->log("color/skeleton", viewer::skeletons(detections));
-    viewer_->log("space/keypoints", viewer::keypoints_3d(poses));
-    viewer_->log("space/skeleton", viewer::skeletons_3d(poses));
+    viewer_->log("space/keypoints",
+                 viewer::keypoints_3d(poses, settings_.keypoint_3d_radius_m));
+    viewer_->log("space/skeleton",
+                 viewer::skeletons_3d(poses, settings_.limb_3d_radius_m));
   }
 
   if (viewer_->image_due()) {
@@ -250,7 +255,8 @@ void ViewerSink::depth(const rs2::depth_frame &frame) {
                                     "supported; not logging depth images");
     return;
   }
-  viewer_->log("depth", viewer::depth_image(frame));
+  viewer_->log("depth",
+               viewer::depth_image(frame, settings_.depth_color_range_m));
 }
 
 void ViewerSink::warn_once(bool &warned, std::string_view message) {

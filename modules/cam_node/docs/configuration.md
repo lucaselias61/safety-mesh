@@ -147,6 +147,26 @@ without logging.
 | `RERUN_PORT` | Optional. The server's gRPC port, default `9876`. |
 | `CAM_NODE_RERUN_MAX_FPS` | Optional. Maximum rate of color and depth images, default `5`; `0` logs no images. Detections and timings are logged every frame. |
 
+[`rerun.json`](../config/rerun.json) sets how things are drawn. Read only with
+`RERUN_HOST` set. A missing or invalid file prints a warning and leaves the
+camera running without logging.
+
+```json
+{
+  "keypoint_3d_radius_m": 0.1,
+  "limb_3d_radius_m": 0.05,
+  "depth_color_range_m": 6.0
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `keypoint_3d_radius_m` | Radius of a 3D keypoint, meters. |
+| `limb_3d_radius_m` | Radius of a 3D limb, meters. |
+| `depth_color_range_m` | Far end of the depth colormap, meters. The D455's ideal range ends near 6 m. |
+
+- All fields are required and positive. Unknown fields are rejected.
+
 Everything is logged under `cams/<serial>/` on the `capture_time` and
 `frame` timelines: `color` (image, detections, keypoints, skeleton), `depth`
 (depth image placed relative to color, shown as a point cloud), `space` (3D

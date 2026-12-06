@@ -77,6 +77,7 @@ Logger Logger::from_env([[maybe_unused]] const std::string &serial) {
   try {
     if (auto settings = rerun_logger::settings_from_env()) {
       settings->image_fps = max_image_fps(settings->image_fps);
+      const RerunConfig sizes = load_rerun_config();
       auto connection =
           rerun_logger::ViewerConnection::connect(*settings, "cams/" + serial);
       logger.info("Logging to Rerun at " + connection->url() + " as " +
@@ -85,7 +86,7 @@ Logger Logger::from_env([[maybe_unused]] const std::string &serial) {
       // is moved on return.
       const LogLevel level = logger.level_;
       logger.viewer_.reset(new ViewerSink(
-          std::move(connection),
+          std::move(connection), sizes,
           [level](std::string_view message) { Logger(level).warn(message); }));
     }
   } catch (const std::exception &e) {

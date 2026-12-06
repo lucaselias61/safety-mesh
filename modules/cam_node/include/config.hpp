@@ -23,6 +23,7 @@ Path models_dir();
 
 inline Path streams() { return dir() / "streams.json"; }
 inline Path inference() { return dir() / "inference.json"; }
+inline Path rerun() { return dir() / "rerun.json"; }
 inline Path depth_preset() {
   return dir() / "presets" / "depth_high_accuracy_preset.json";
 }
@@ -79,6 +80,13 @@ struct CalibrationThresholds {
   double max_corner_shift_px = 1.0;
 };
 
+// What cam_node draws in Rerun, from the rerun file.
+struct RerunConfig {
+  float keypoint_3d_radius_m;
+  float limb_3d_radius_m;
+  double depth_color_range_m; // Far end of the depth colormap.
+};
+
 /// Camera settings. serial is CAM_NODE_CAMERA_SERIAL, required.
 CameraConfig load_camera_config();
 
@@ -88,6 +96,10 @@ TelegramConfig load_telegram_config();
 // Throws std::runtime_error naming the file and the field if missing or
 // invalid, or if the model file does not exist.
 EngineConfig load_engine_config(const Path &path = config::inference());
+
+/// @brief Rerun drawing settings.
+/// @throws std::runtime_error field if missing orinvalid.
+RerunConfig load_rerun_config(const Path &path = config::rerun());
 
 /// @brief Color and depth streams, always both, color first.
 /// @param path Streams file. Tests pass their own.

@@ -166,6 +166,32 @@ double json_share(const json &value, const std::string &name) {
 
 } // namespace
 
+RerunConfig load_rerun_config(const Path &path) {
+  try {
+    std::ifstream file(path);
+    if (!file)
+      throw std::runtime_error("cannot open file");
+    const auto root = json::parse(file);
+    if (!root.is_object())
+      throw std::invalid_argument("expected a JSON object");
+    reject_unknown(
+        root, "",
+        {"keypoint_3d_radius_m", "limb_3d_radius_m", "depth_color_range_m"});
+    const auto positive = [&root](const char *key) {
+      const auto &value = field(root, "", key);
+      if (!value.is_number() || !(value.get<double>() > 0.0))
+        throw std::invalid_argument(std::string(key) + " must be positive");
+      return value.get<double>();
+    };
+    return {static_cast<float>(positive("keypoint_3d_radius_m")),
+            static_cast<float>(positive("limb_3d_radius_m")),
+            positive("depth_color_range_m")};
+  } catch (const std::exception &error) {
+    throw std::runtime_error("Invalid Rerun file " + path.string() + ": " +
+                             error.what());
+  }
+}
+
 EngineConfig load_engine_config(const Path &path) {
   EngineConfig config;
   try {
