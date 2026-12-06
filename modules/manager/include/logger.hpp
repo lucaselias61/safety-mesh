@@ -5,6 +5,7 @@
 #include "distances.hpp"
 #include "robot_pose.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -12,6 +13,17 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+/// Durations of one Guard poll.
+struct GuardTimings {
+  std::chrono::steady_clock::duration idle; // Sleep before this poll.
+  std::chrono::steady_clock::duration read; // ADS read of the robot pose.
+  std::chrono::steady_clock::duration log;  // Output of the previous poll.
+  /// Start of the previous poll to this one. std::nullopt on the first.
+  std::optional<std::chrono::steady_clock::duration> period;
+  /// Oldest camera capture used, to now. std::nullopt without fresh cameras.
+  std::optional<std::chrono::system_clock::duration> people_age;
+};
 
 /// Least to most severe.
 enum class LogLevel : std::uint8_t { debug, info, warn, error };
@@ -54,6 +66,9 @@ public:
   /// Logs each camera's pose in the world. Call once after loading.
   void cameras(const std::vector<CameraConfig> &cameras);
 
+  /// Sets up the robots Rerun plots.
+  void robots(const std::vector<RobotConfig> &robots);
+
   /// Logs one robot poll.
   void robot(const WorldRobot &state);
 
@@ -61,6 +76,9 @@ public:
   /// @details std::nullopt clears the last one in Rerun.
   void closest_points(const std::string &robot_id,
                       const std::optional<ClosestPoints> &closest);
+
+  /// Logs one robot poll's timings. Rerun only.
+  void timings(const std::string &robot_id, const GuardTimings &timings);
 
   /// Logs one camera's telegram, in the world frame.
   void detections(const WorldDetections &detections);

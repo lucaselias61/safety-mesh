@@ -6,6 +6,7 @@
 
 #include <array>
 #include <chrono>
+#include <string>
 #include <utility>
 
 namespace viewer {
@@ -48,6 +49,25 @@ void ViewerSink::cameras(const std::vector<CameraConfig> &cameras) {
   for (const auto &camera : cameras)
     viewer_->log_static("cams/" + camera.serial,
                         viewer::transform(camera.camera_to_world));
+}
+
+void ViewerSink::robots(const std::vector<RobotConfig> &robots) {
+  using rerun_logger::series_line;
+  for (const auto &robot : robots) {
+    // Names carry the id, since one plot shows every robot.
+    const std::string health = "robots/" + robot.id + "/health/";
+    const std::string &id = robot.id;
+    viewer_->log_static(health + "idle_ms",
+                        series_line(RerunColors::wait, id + " idle"));
+    viewer_->log_static(health + "read_ms",
+                        series_line(RerunColors::read, id + " read"));
+    viewer_->log_static(health + "log_ms",
+                        series_line(RerunColors::log, id + " log"));
+    viewer_->log_static(health + "period_ms",
+                        series_line(RerunColors::period, id + " period"));
+    viewer_->log_static(health + "people_age_ms",
+                        series_line(RerunColors::age, id + " people_age"));
+  }
 }
 
 void ViewerSink::robot(const WorldRobot &state) {
@@ -100,4 +120,21 @@ void ViewerSink::closest_points(const std::string &robot_id,
           .with_radii({sizes_.closest_radius_m})
           .with_colors({RerunColors::closest_points})
           .with_labels({fmt::format("{:.2f} m", closest->meters)}));
+}
+
+void ViewerSink::timings(const std::string &robot_id,
+                         const GuardTimings &timings) {
+  const std::string root = "robots/" + robot_id + "/health/";
+  // Same time as the robot just logged by this thread.
+  const auto ms = [](auto duration) {
+    return std::chrono::duration<double, std::milli>(duration).count();
+  };
+  viewer_->log(root + "idle_ms", rerun::Scalars(ms(timings.idle)));
+  viewer_->log(root + "read_ms", rerun::Scalars(ms(timings.read)));
+  viewer_->log(root + "log_ms", rerun::Scalars(ms(timings.log)));
+  if (timings.period)
+    viewer_->log(root + "period_ms", rerun::Scalars(ms(*timings.period)));
+  if (timings.people_age)
+    viewer_->log(root + "people_age_ms",
+                 rerun::Scalars(ms(*timings.people_age)));
 }

@@ -101,6 +101,18 @@ void Logger::cameras(const std::vector<CameraConfig> &cameras) {
   }
 }
 
+void Logger::robots(const std::vector<RobotConfig> &robots) {
+#ifdef MANAGER_WITH_RERUN
+  if (viewer_) {
+    const std::lock_guard lock(output_mutex);
+    viewer_->robots(robots);
+  }
+#endif
+  for (const auto &robot : robots)
+    info(fmt::format("Robot {} ({}) at PLC {} port {}", robot.id,
+                     robot.model.name, robot.plc.ip, robot.plc.port));
+}
+
 void Logger::robot(const WorldRobot &state) {
 #ifdef MANAGER_WITH_RERUN
   if (viewer_) {
@@ -126,6 +138,16 @@ void Logger::closest_points(const std::string &robot_id,
     return;
   debug(fmt::format("Robot {}: closest person {:.2f} m", robot_id,
                     closest->meters));
+}
+
+void Logger::timings([[maybe_unused]] const std::string &robot_id,
+                     [[maybe_unused]] const GuardTimings &timings) {
+#ifdef MANAGER_WITH_RERUN
+  if (viewer_) {
+    const std::lock_guard lock(output_mutex);
+    viewer_->timings(robot_id, timings);
+  }
+#endif
 }
 
 void Logger::detections(const WorldDetections &detections) {

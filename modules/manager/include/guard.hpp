@@ -29,16 +29,15 @@ public:
   Guard &operator=(const Guard &) = delete;
 
   /// @brief Polls the robot every period until shutdown. Not thread-safe.
-  void run(const LatestDetections &latest, std::chrono::nanoseconds period);
-
-private:
-  /// @brief Reads the robot's pose, logs it and the distance to the closest
-  /// person.
-  /// @details
+  /// @details Each poll reads the robot's pose and logs it, the distance to
+  /// the closest person and the timings.
   /// - Errors warn once and are retried on the next poll.
   /// - No distance if the robot's pose is stale. People seen longer than
   ///   stale_after ago are ignored.
-  void poll(const LatestDetections &latest);
+  void run(const LatestDetections &latest, std::chrono::nanoseconds period);
+
+private:
+  using Clock = std::chrono::steady_clock;
 
   const RobotConfig &robot_;
   Options options_;

@@ -150,3 +150,14 @@ recording, so cam_node's images, point clouds and keypoints appear in the world
 frame. Robots go to `robots/<id>`: `joints`, `links`, `tcp`, and
 `closest_points`, a line to the closest person labeled with its length. The
 viewer layout's World tab shows both.
+
+Each poll also logs `robots/<id>/health`, in ms. The Health tab shows every
+robot in one plot:
+
+- `idle_ms`: sleep before the poll. Near 0 means the poll fills the whole
+  period at `MANAGER_RATE_HZ`.
+- `read_ms`: ADS read of the robot pose.
+- `log_ms`: text and Rerun output of the previous poll.
+- `period_ms`: start of the previous poll to this one, 20 ms at 50 Hz.
+- `people_age_ms`: oldest camera capture used, to now. Missing without fresh
+  cameras. Needs the camera and manager clocks in sync.

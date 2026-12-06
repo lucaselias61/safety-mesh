@@ -57,6 +57,7 @@ void run() {
   const Guard::Options guard_options{manager_ams_net_id(), settings.ads_timeout,
                                      settings.stale_after};
   logger.cameras(config.cameras);
+  logger.robots(config.robots);
   DetectionPoller detection_poller(
       manager_port(), config.cameras,
       [&logger](std::string_view message) { logger.warn(message); });
