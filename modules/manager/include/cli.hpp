@@ -7,6 +7,9 @@
 /// PLC and logs the distance to the closest person.
 void run_cmd(CLI::App &app);
 
-/// @brief Adds `pose --id <robot>`: shows the robot's pose from its PLC on one
-/// updating line until Ctrl+C.
+/// @brief Adds `pose --id <robot> [--world]`: shows the robot's pose from its
+/// PLC in place until Ctrl+C.
+/// @details
+/// - Default: the PLC values, mm and degrees.
+/// - --world: joints and TCP in world frame, meters.
 void pose_cmd(CLI::App &app);
