@@ -314,23 +314,24 @@ void test_camera(const Camera &camera,
                 tag.c_str());
   }
 
-  std::map<int, StreamStats> streams;
+  std::map<int, StreamStats> measured;
   double seconds = 0;
   const bool arriving = step(tag + "frames arrive", [&] {
     int timeouts = 0;
-    streams = measure(*pipeline, timeouts, seconds);
+    measured = measure(*pipeline, timeouts, seconds);
     require(timeouts == 0,
             std::to_string(timeouts) + " waits for frames timed out");
-    require(!streams.empty(), "no frames in " + fixed(seconds) + " s");
+    require(!measured.empty(), "no frames in " + fixed(seconds) + " s");
   });
 
   if (arriving) {
     for (const auto &stream : streams)
-      step(tag + "stream healthy: " + stream.name,
-           [&] { check_stream(stream, find_stats(streams, stream), seconds); });
+      step(tag + "stream healthy: " + stream.name, [&] {
+        check_stream(stream, find_stats(measured, stream), seconds);
+      });
 
     for (const auto &stream : streams) {
-      const auto *stats = find_stats(streams, stream);
+      const auto *stats = find_stats(measured, stream);
       if (!stats)
         continue;
       if (stream.name == "Color")
@@ -342,7 +343,7 @@ void test_camera(const Camera &camera,
     }
   }
 
-  streams.clear(); // Release the held frames before stopping.
+  measured.clear(); // Release the held frames before stopping.
   step(tag + "pipeline stops", [&] { pipeline->stop(); });
 }
 
