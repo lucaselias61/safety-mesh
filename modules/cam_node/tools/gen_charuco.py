@@ -2,17 +2,20 @@
 """Makes a printable ChArUco board PDF from config/calibration/charuco.json.
 
     pip install "opencv-python>=4.7"
-    python3 tools/gen_charuco.py 500                   # board diagonal in mm
-    python3 tools/gen_charuco.py 500 --update-config   # also write the sizes to the config
+    python3 tools/gen_charuco.py                            # board as in config
+    python3 tools/gen_charuco.py --config /tmp/test.json    # try a board, real config untouched
+    python3 tools/gen_charuco.py --hollow                   # less ink
 
-- Rows, columns, dictionary and marker/square ratio come from the config.
-- The diagonal sets the square size. The page is the board plus --margin-mm.
-- Vector PDF. Print at 100 %, then measure a square and fix the config if needed.
+- Board = config. To change the board, edit the config.
+- calibrate reads config/calibration/charuco.json. Copy a tried config there first.
+- Page = board + --margin-mm.
+- Vector PDF. Print at 100 %. Measure a square, fix the config if off.
+- --hollow: black squares keep only corner patches, rest white. Corner refinement only looks
+  near the corners. Synthetic tests: 0.25 to 0.30 as good as full. Check the print in calibrate.
 """
 
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -21,35 +24,32 @@ import cv2
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "calibration" / "charuco.json"
 PT_PER_MM = 72 / 25.4
 LABEL_MM = 3
+DEFAULT_HOLLOW = 0.3
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("diagonal_mm", type=float, help="board diagonal in mm, corner to corner of the squares")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="board config (default config/calibration/charuco.json)")
     parser.add_argument("--out", type=Path, default=Path("charuco.pdf"), help="PDF path (default charuco.pdf)")
     parser.add_argument("--margin-mm", type=float, default=10, help="white border around the board (default 10)")
-    parser.add_argument("--update-config", action="store_true", help="write the new square and marker sizes to --config")
+    parser.add_argument("--hollow", type=float, nargs="?", const=DEFAULT_HOLLOW, metavar="SHARE",
+                        help=f"fill black squares only at their corners, patches SHARE of a square "
+                             f"(default {DEFAULT_HOLLOW}, more than 0 and less than 0.5)")
     return parser.parse_args()
 
 
 def load_board(path):
     with path.open() as source:
         config = json.load(source)
-    if config["marker_size_m"] >= config["square_size_m"]:
-        raise ValueError("marker_size_m must be smaller than square_size_m.")
+    if config["rows"] < 2 or config["columns"] < 2:
+        raise ValueError("rows and columns must be at least 2.")
+    if not 0 < config["marker_size_mm"] < config["square_size_mm"]:
+        raise ValueError("marker_size_mm must be positive and smaller than square_size_mm.")
     return config
 
 
-def board_sizes(config, diagonal_mm):
-    # Square from the diagonal. Marker keeps the config's marker/square ratio.
-    square = diagonal_mm / math.hypot(config["columns"], config["rows"])
-    marker = square * config["marker_size_m"] / config["square_size_m"]
-    return square, marker
-
-
 def make_board(config, square, marker):
-    # Same as cv::aruco::CharucoBoard in src/world_pose.cpp. Units are mm here.
+    # Same board as src/world_pose.cpp. mm here.
     name = config["dictionary"]
     if not hasattr(cv2.aruco, name):
         raise ValueError(f"Unknown dictionary {name}.")
@@ -58,10 +58,19 @@ def make_board(config, square, marker):
     return board, dictionary
 
 
-def black_rects(config, square, board, dictionary):
-    """Returns black (x, y, w, h) rects in mm. Origin top left, y down."""
+def square_rects(x, y, square, hollow):
+    """Black square: whole, or 4 corner patches of hollow × square."""
+    if hollow is None:
+        return [(x, y, square, square)]
+    patch = hollow * square
+    far = square - patch
+    return [(x + dx, y + dy, patch, patch) for dx in (0, far) for dy in (0, far)]
+
+
+def black_rects(config, square, board, dictionary, hollow=None):
+    """Black (x, y, w, h) rects, mm. Origin top left, y down."""
     rects = []
-    # Squares holding a marker are white. The others are black.
+    # Marker squares white, others black.
     marker_cells = set()
     for corners in board.getObjPoints():
         x, y = corners[0][0], corners[0][1]
@@ -69,7 +78,7 @@ def black_rects(config, square, board, dictionary):
     for row in range(config["rows"]):
         for col in range(config["columns"]):
             if (col, row) not in marker_cells:
-                rects.append((col * square, row * square, square, square))
+                rects += square_rects(col * square, row * square, square, hollow)
 
     bits_per_side = dictionary.markerSize
     for marker_id, corners in zip(board.getIds().flatten(), board.getObjPoints()):
@@ -78,13 +87,13 @@ def black_rects(config, square, board, dictionary):
         cell = side / (bits_per_side + 2)
         bits = cv2.aruco.Dictionary.getBitsFromByteList(
             dictionary.bytesList[marker_id:marker_id + 1], bits_per_side)
-        # One black border bit around the data bits. Bit 1 is white.
+        # Black border bit around the data bits. Bit 1 = white.
         grid = [[0] * (bits_per_side + 2) for _ in range(bits_per_side + 2)]
         for r in range(bits_per_side):
             for c in range(bits_per_side):
                 grid[r + 1][c + 1] = int(bits[r][c])
         for r, line in enumerate(grid):
-            # Merge black runs in a row. Fewer rects, smaller PDF.
+            # Merge black runs per row. Fewer rects, smaller PDF.
             c = 0
             while c < len(line):
                 if line[c]:
@@ -98,17 +107,17 @@ def black_rects(config, square, board, dictionary):
 
 
 def pdf_bytes(rects, board_w, board_h, margin, label):
-    """One page PDF, sizes in mm. Board at margin, label in the bottom margin."""
+    """One page PDF, mm. Board at margin, label in bottom margin."""
     page_w = (board_w + 2 * margin) * PT_PER_MM
     page_h = (board_h + 2 * margin) * PT_PER_MM
-    # White page, so viewers do not show it transparent.
+    # White page, else viewers show it transparent.
     ops = [f"1 g 0 0 {page_w:.4f} {page_h:.4f} re f", "0 g"]
     for x, y, w, h in rects:
-        # PDF y is up. Flip from the top-left origin.
+        # PDF y is up. Flip from top-left origin.
         left = (margin + x) * PT_PER_MM
         bottom = page_h - (margin + y + h) * PT_PER_MM
         ops.append(f"{left:.4f} {bottom:.4f} {w * PT_PER_MM:.4f} {h * PT_PER_MM:.4f} re")
-    # One fill for all rects. Separate fills show seams in viewers.
+    # One fill for all rects. Separate fills show seams.
     ops.append("f")
     font_pt = LABEL_MM * PT_PER_MM
     label_y = (margin - LABEL_MM) / 2 * PT_PER_MM
@@ -138,36 +147,28 @@ def pdf_bytes(rects, board_w, board_h, margin, label):
     return bytes(out)
 
 
-def update_config(path, config, square, marker):
-    config["square_size_m"] = round(square / 1000, 7)
-    config["marker_size_m"] = round(marker / 1000, 7)
-    path.write_text(json.dumps(config, indent=2) + "\n")
-
-
 def main():
     args = parse_args()
-    if args.diagonal_mm <= 0 or args.margin_mm < 0:
-        raise ValueError("diagonal_mm must be positive and margin_mm not negative.")
+    if args.margin_mm < 0:
+        raise ValueError("margin_mm must not be negative.")
+    # At 0.5 patches touch, square is whole again.
+    if args.hollow is not None and not 0 < args.hollow < 0.5:
+        raise ValueError("--hollow must be more than 0 and less than 0.5.")
     config = load_board(args.config)
-    square, marker = board_sizes(config, args.diagonal_mm)
+    square, marker = config["square_size_mm"], config["marker_size_mm"]
     board, dictionary = make_board(config, square, marker)
     board_w, board_h = config["columns"] * square, config["rows"] * square
 
+    hollow = f"  hollow {args.hollow:.0%}" if args.hollow is not None else ""
     label = (f"{config['columns']}x{config['rows']} {config['dictionary']}  "
-             f"square {square:.3f} mm  marker {marker:.3f} mm  print at 100 %")
-    rects = black_rects(config, square, board, dictionary)
+             f"square {square:.3f} mm  marker {marker:.3f} mm{hollow}  print at 100 %")
+    rects = black_rects(config, square, board, dictionary, args.hollow)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(pdf_bytes(rects, board_w, board_h, args.margin_mm, label))
 
     print(f"Wrote {args.out}")
     print(f"  board  {board_w:.1f} x {board_h:.1f} mm, page {board_w + 2 * args.margin_mm:.1f} x "
           f"{board_h + 2 * args.margin_mm:.1f} mm")
-    print(f"  square_size_m {square / 1000:.7f}  marker_size_m {marker / 1000:.7f}")
-    if args.update_config:
-        update_config(args.config, config, square, marker)
-        print(f"Updated {args.config}")
-    else:
-        print(f"Set these in {args.config}, or rerun with --update-config.")
 
 
 if __name__ == "__main__":

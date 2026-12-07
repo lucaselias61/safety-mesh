@@ -43,7 +43,7 @@ cells = N + 2
 - `DICT_4X4`: 6 cells.
 - `DICT_5X5`: 7 cells.
 
-`marker_size_m` is the full outer edge, border included, so one cell is:
+`marker_size_mm` is the full outer edge, border included. In meters here, `marker_m`, so one cell is:
 
 ```text
 bit_m = marker_m / (N + 2)

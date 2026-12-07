@@ -46,7 +46,7 @@ const std::string config_thresholds_path =
 
 // Test board, independent of config/calibration/charuco.json.
 const char *const test_board_json =
-    R"({"rows": 7, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.03, "dictionary": "DICT_5X5_100"})";
+    R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100"})";
 // Same dictionary as test_board_json, for rendering.
 constexpr auto test_dictionary = cv::aruco::DICT_5X5_100;
 
@@ -119,11 +119,11 @@ void test_load_charuco_config() {
   const std::string path = temp_path("world_pose_test_invalid.json");
   const char *invalid[] = {
       "not json",
-      R"({"rows": 7, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.03})",
-      R"({"rows": 0, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.03, "dictionary": "DICT_5X5_100"})",
-      R"({"rows": 7, "columns": 5, "square_size_m": -0.04, "marker_size_m": 0.03, "dictionary": "DICT_5X5_100"})",
-      R"({"rows": 7, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.04, "dictionary": "DICT_5X5_100"})",
-      R"({"rows": 7, "columns": 5, "square_size_m": 0.04, "marker_size_m": 0.03, "dictionary": "DICT_9X9_50"})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30})",
+      R"({"rows": 0, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100"})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": -40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100"})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 40, "dictionary": "DICT_5X5_100"})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_9X9_50"})",
   };
   for (const char *json : invalid) {
     write_board(path, json);

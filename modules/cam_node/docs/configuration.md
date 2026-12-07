@@ -103,8 +103,8 @@ See [inference](inference.md) for model and backend requirements.
 | --- | --- |
 | `rows` | Squares along the board's Y axis, at least 2. |
 | `columns` | Squares along the board's X axis, at least 2. |
-| `square_size_m` | Side of one square, in meters. |
-| `marker_size_m` | Side of one ArUco marker, in meters. Smaller than the square. |
+| `square_size_mm` | Side of one square, in millimeters. |
+| `marker_size_mm` | Side of one ArUco marker, in millimeters. Smaller than the square. |
 | `dictionary` | ArUco dictionary, `DICT_<N>X<N>_<count>` with N from 4 to 7 and count 50, 100, 250 or 1000. |
 
 - The file must match the real board exactly. Accurately measure the squares.

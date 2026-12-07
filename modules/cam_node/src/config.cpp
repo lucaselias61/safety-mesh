@@ -278,8 +278,9 @@ CharucoConfig load_charuco_config(const Path &path) {
     const auto root = json::parse(file);
     CharucoConfig board{root.at("rows").get<int>(),
                         root.at("columns").get<int>(),
-                        root.at("square_size_m").get<float>(),
-                        root.at("marker_size_m").get<float>(),
+                        // The file is in millimeters, the board in meters.
+                        root.at("square_size_mm").get<float>() / 1000.0f,
+                        root.at("marker_size_mm").get<float>() / 1000.0f,
                         root.at("dictionary").get<std::string>()};
     validate_charuco_config(board);
     return board;

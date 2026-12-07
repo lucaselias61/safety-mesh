@@ -1,7 +1,7 @@
 {
-  "rows": 7,
-  "columns": 5,
-  "square_size_m": 0.04,
-  "marker_size_m": 0.03,
-  "dictionary": "DICT_5X5_100"
+  "rows": 3,
+  "columns": 4,
+  "square_size_mm": 199,
+  "marker_size_mm": 149.25,
+  "dictionary": "DICT_4X4_50"
 }

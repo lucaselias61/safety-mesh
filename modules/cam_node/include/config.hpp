@@ -62,7 +62,7 @@ struct TelegramConfig {
 struct CharucoConfig {
   int rows;               // Squares along Y.
   int columns;            // Squares along X.
-  float square_size;      // Meters.
+  float square_size;      // Meters. Millimeters in the file.
   float marker_size;      // Meters. Smaller than square_size.
   std::string dictionary; // DICT_<N>X<N>_<count>, N 4 to 7, count 50 to 1000.
 };
@@ -109,7 +109,7 @@ std::vector<StreamConfig>
 load_stream_configs(const Path &path = config::streams());
 
 /// @brief ChArUco board from JSON.
-/// @details Fields: rows, columns, square_size_m, marker_size_m, dictionary.
+/// @details Fields: rows, columns, square_size_mm, marker_size_mm, dictionary.
 /// @throws std::runtime_error if the file cannot be read or is invalid.
 CharucoConfig load_charuco_config(const Path &path);
 
