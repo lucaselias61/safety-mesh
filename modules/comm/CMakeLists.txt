@@ -27,11 +27,14 @@ add_library(comm_protobuf STATIC
 
 # Generated headers land in <build>/generated/comm/*.pb.h, included as
 # <comm/detection_telegram.pb.h>. They are build outputs and never committed.
+# APPEND_PATH: CMake's own FindProtobuf (used on Ubuntu) otherwise puts this
+# folder first on the protoc path and writes the headers to generated/comm/proto/.
 set(COMM_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${COMM_GENERATED_DIR}/comm")
 protobuf_generate(
     TARGET comm_protobuf
     LANGUAGE cpp
+    APPEND_PATH
     IMPORT_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/proto"
     PROTOC_OUT_DIR "${COMM_GENERATED_DIR}/comm"
 )
