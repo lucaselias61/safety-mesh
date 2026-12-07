@@ -12,11 +12,12 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Build dependencies pinned in the file shared with the native installer.
 # ca-certificates: CMake downloads the Beckhoff ADS library and the Rerun SDK.
+# git: the Rerun SDK patches Arrow with git apply.
 COPY scripts/ubuntu-24.04-packages.txt /tmp/ubuntu-24.04-packages.txt
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         $(sed 's/#.*//' /tmp/ubuntu-24.04-packages.txt) \
-        ca-certificates \
+        ca-certificates git \
     && rm -rf /var/lib/apt/lists/* /tmp/ubuntu-24.04-packages.txt
 
 WORKDIR /src/manager
