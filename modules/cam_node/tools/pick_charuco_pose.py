@@ -216,11 +216,16 @@ def draw(image, cam, pose, fit, config):
 
 
 def put_lines(image, lines, color):
-    """Text lines top left. Dark outline, readable on any frame."""
+    """Text lines top left on a dark translucent box, readable on any frame."""
+    if not lines:
+        return
+    font, scale, pad, step = cv2.FONT_HERSHEY_SIMPLEX, 0.55, 8, 22
+    width = max(cv2.getTextSize(text, font, scale, 1)[0][0] for text in lines)
+    x1, y1 = 10 + width + pad, 24 + step * (len(lines) - 1) + pad
+    box = image[0:y1, 0:x1]
+    box[:] = (box * 0.4).astype(image.dtype)
     for i, text in enumerate(lines):
-        at = (10, 24 + 22 * i)
-        cv2.putText(image, text, at, cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 3, cv2.LINE_AA)
-        cv2.putText(image, text, at, cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 1, cv2.LINE_AA)
+        cv2.putText(image, text, (10, 24 + step * i), font, scale, color, 1, cv2.LINE_AA)
 
 
 def status_lines(pose, fit, in_view):
