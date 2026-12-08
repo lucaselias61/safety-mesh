@@ -14,7 +14,8 @@ smallest sets the size.
 | D435i | 1920x1080 | ~1363 |
 
 - `fx`: focal length in pixels. `calibrate` prints it as `Color intrinsics ...`
-  at start. Use the printed value for each camera.
+  at start, `cam_node intrinsics` prints it with the distortion. Use the value
+  for each camera.
 - `Z`: camera to board distance. Here ~5 m for all cameras.
 - `θ`: board tilt away from facing the camera. Here ~45°.
 - `bit_px`: pixels per marker bit in the image. Here 3.4 px, see step 3.

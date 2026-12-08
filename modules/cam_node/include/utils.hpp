@@ -18,3 +18,8 @@ sort_stream_profiles_by_key(const std::vector<StreamProfile> &profiles,
 std::vector<StreamProfile>
 filter_stream_profiles(const std::vector<StreamProfile> &profiles,
                        std::string filter);
+
+// Returns the color stream calibrate uses: highest resolution, lowest fps.
+// Throws std::runtime_error if no supported color profile has these formats.
+StreamConfig
+highest_resolution_color(const std::vector<StreamProfile> &supported);

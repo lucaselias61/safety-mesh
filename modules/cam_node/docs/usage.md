@@ -112,6 +112,44 @@ docker compose down
 CAM_NODE_CAMERA_SERIAL=233322245 docker compose -f compose.tools.yaml run --rm calibrate
 ```
 
+## Print the color intrinsics
+
+```sh
+./bin/cam_node intrinsics --serial 233322245
+./bin/cam_node intrinsics --serial 233322245 > calibration/233322245_intrinsics.json
+```
+
+Prints the factory intrinsics and lens distortion of the color stream
+`calibrate` uses, as JSON. Starts no stream. For example:
+
+```json
+{
+  "serial": "233322245",
+  "name": "Intel RealSense D455",
+  "stream": "Color",
+  "format": "RGB8",
+  "fps": 5,
+  "width": 1280,
+  "height": 800,
+  "fx": 640.8,
+  "fy": 640.1,
+  "ppx": 643.2,
+  "ppy": 395.7,
+  "model": "Inverse Brown Conrady",
+  "coeffs": [-0.0551, 0.0652, -0.0006, 0.0009, -0.0209]
+}
+```
+
+- `ppx` and `ppy` count from the center of the top left pixel, like OpenCV.
+- `coeffs` are in SDK order. `calibrate` hands them to OpenCV as `k1 k2 p1 p2 k3`.
+
+In Docker, `-T` turns off the TTY. With a TTY, stderr goes to the same stream
+as stdout, so error and SDK messages would land in the file:
+
+```sh
+docker compose -f compose.tools.yaml run --rm -T cli intrinsics --serial 233322245 > 233322245_intrinsics.json
+```
+
 ## Record depth and color
 
 `tools/rec_stream.py` records the camera's depth and color streams to a

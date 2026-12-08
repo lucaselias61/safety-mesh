@@ -24,6 +24,9 @@ public:
   int width() const;
   int height() const;
   int fps() const;
+  // Calibrated by the factory, read without streaming.
+  // Throws std::runtime_error if the profile is not a video stream.
+  rs2_intrinsics intrinsics() const;
 
   bool is_video() const;
   std::string to_string() const;

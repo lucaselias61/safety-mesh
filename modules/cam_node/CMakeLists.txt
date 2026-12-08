@@ -50,6 +50,7 @@ add_executable(cam_node
     src/main.cpp
     src/worker.cpp
     src/cli/calibrate.cpp
+    src/cli/intrinsics.cpp
     src/cli/list.cpp
     src/cli/run.cpp
     src/cli/streams.cpp

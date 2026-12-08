@@ -1,6 +1,7 @@
 # One-off cam_node commands. Run with `run --rm`, never `up`.
 #   docker compose -f compose.tools.yaml run --rm cli list
 #   docker compose -f compose.tools.yaml run --rm cli streams --serial <serial>
+#   docker compose -f compose.tools.yaml run --rm -T cli intrinsics --serial <serial> > intrinsics.json
 #   docker compose -f compose.tools.yaml run --rm calibrate [options]
 # - Profile tools: `up` starts nothing. `run` starts the named service anyway.
 # - No restart policy, so a failed command is not run again.

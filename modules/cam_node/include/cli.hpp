@@ -29,3 +29,6 @@ void streams_cmd(CLI::App &app);
  * \param app The CLI app to which the calibrate command will be added.
  */
 void calibrate_cmd(CLI::App &app);
+
+// Prints the color intrinsics and distortion calibrate uses, as JSON.
+void intrinsics_cmd(CLI::App &app);

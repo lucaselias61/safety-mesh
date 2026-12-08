@@ -58,6 +58,13 @@ int StreamProfile::height() const {
   return video ? video.height() : 0;
 }
 
+rs2_intrinsics StreamProfile::intrinsics() const {
+  const auto video = as<rs2::video_stream_profile>();
+  if (!video)
+    throw std::runtime_error(name() + " stream has no intrinsics");
+  return video.get_intrinsics();
+}
+
 bool StreamProfile::is_video() const {
   const auto video = as<rs2::video_stream_profile>();
   if (video) {

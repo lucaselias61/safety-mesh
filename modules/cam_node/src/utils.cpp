@@ -65,3 +65,29 @@ filter_stream_profiles(const std::vector<StreamProfile> &profiles,
   }
   return result;
 }
+
+StreamConfig
+highest_resolution_color(const std::vector<StreamProfile> &supported) {
+  auto profiles = filter_stream_profiles(supported, "color");
+  profiles.erase(std::remove_if(profiles.begin(), profiles.end(),
+                                [](const StreamProfile &profile) {
+                                  return profile.format() != RS2_FORMAT_RGB8 &&
+                                         profile.format() != RS2_FORMAT_BGR8;
+                                }),
+                 profiles.end());
+  if (profiles.empty())
+    throw std::runtime_error("Camera has no color stream in RGB8 or BGR8");
+
+  // Stable sorts: by resolution, then by fps.
+  profiles = sort_stream_profiles_by_key(profiles, "fps");
+  profiles = sort_stream_profiles_by_key(profiles, "resolution");
+  // Highest resolution at highest fps is last.
+  const auto &highest = profiles.back();
+  // The first matching profile has the lowest fps.
+  const auto &best = *std::find_if(
+      profiles.begin(), profiles.end(), [&highest](const StreamProfile &p) {
+        return p.width() == highest.width() && p.height() == highest.height();
+      });
+  return {rs2_stream_to_string(best.stream_type()), best.width(), best.height(),
+          best.fps(), rs2_format_to_string(best.format())};
+}
