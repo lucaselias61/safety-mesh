@@ -1,6 +1,8 @@
 # Unit and live tests on the target machine. Both run in the test-runner image.
 #   docker compose -f compose.test.yaml run --rm test-cam-node-unit
 #   docker compose -f compose.test.yaml run --rm test-cam-node-live
+#   docker compose -f compose.test.yaml run --rm lint-cam-node
+# - All modules, as CI runs them: ../../scripts/check.sh
 # - No CAM_NODE_CAMERA_SERIAL needed. The live test checks every connected camera.
 # - Needs no GPU: the tests check the camera pipeline, not inference.
 
@@ -25,6 +27,22 @@ services:
   test-cam-node-unit:
     <<: *test-runner
     command: ["ctest", "--test-dir", "build", "-LE", "live", "--output-on-failure"]
+
+  # clang-tidy on src/ with the repo's root .clang-tidy. Any warning fails.
+  # - Uses the test-runner build's compile database, so nothing compiles again.
+  # - Script and config are mounted, so changing them rebuilds nothing.
+  lint-cam-node:
+    <<: *test-runner
+    command: ["bash", "/opt/scripts/run-clang-tidy.sh", "src"]
+    volumes:
+      - type: bind
+        source: ../../scripts/run-clang-tidy.sh
+        target: /opt/scripts/run-clang-tidy.sh
+        read_only: true
+      - type: bind
+        source: ../../.clang-tidy
+        target: /src/.clang-tidy
+        read_only: true
 
   # Needs the cameras. Stop the cam-node service first: a camera opens only once.
   test-cam-node-live:

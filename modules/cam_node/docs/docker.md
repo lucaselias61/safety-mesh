@@ -230,43 +230,28 @@ Tests live in `tests/unit/` (no camera, no GPU) and `tests/live/` (need the
 configured camera). Live tests carry the ctest label `live` and are only built
 with `-DCAM_NODE_LIVE_TESTS=ON`.
 
-### Unit tests
+### Unit tests and clang-tidy
 
-The unit tests run in the `Dockerfile`'s `test` stage, on the same Ubuntu
-24.04 toolchain and OpenCV 4.6 as the images. They work on any host with
-Docker, including macOS:
-
-```sh
-./scripts/test.sh
-```
-
-- The stage builds on `build-base` without Rerun, so Arrow is not compiled. It
-  builds every target, live tests included, so everything gets a compile check.
-  It runs `ctest -LE live`.
-- Then it runs clang-tidy 23 with the repo's root `.clang-tidy` on every `src/`
-  file this build compiles. TensorRT and the Rerun viewer are not compiled
-  here, so not checked.
-- A failing test or any clang-tidy warning fails the build. The stage is never
-  saved as an image, and `docker compose build` skips it.
-- Changed files recompile incrementally from a BuildKit cache.
-- With unchanged sources the test step shows `CACHED`, meaning it passed before.
-  Run `./scripts/test.sh --no-cache-filter test` to run it again.
-- `BUILD_JOBS` comes from the shell or `.env`, as for Compose, so the shared
-  build layers stay cached.
-
-### Tests on the target machine
-
-`compose.test.yaml` runs both kinds in one `test-runner` image, built from the
-`Dockerfile` stage of that name. Each service picks its tests with a ctest label.
-Neither needs `CAM_NODE_CAMERA_SERIAL`:
+`compose.test.yaml` runs every test in one `test-runner` image, built from the
+`Dockerfile` stage of that name, on the same Ubuntu 24.04 toolchain and OpenCV
+4.6 as the images. Unit tests and clang-tidy work on any host with Docker,
+including macOS:
 
 ```sh
 docker compose -f compose.test.yaml run --rm test-cam-node-unit   # ctest -LE live
-docker compose -f compose.test.yaml run --rm test-cam-node-live   # ctest -L live
+docker compose -f compose.test.yaml run --rm lint-cam-node        # clang-tidy
+../../scripts/check.sh cam_node                                    # both, as CI runs them
 ```
 
-`scripts/test.sh` runs the same unit tests during the build, plus clang-tidy,
-and leaves no image behind, so it suits development and CI.
+- The image builds on `build-base` without Rerun, so Arrow is not compiled. It
+  builds every target, live tests included, so everything gets a compile check.
+- `lint-cam-node` runs clang-tidy 23 with the repo's root `.clang-tidy` on every
+  `src/` file in the image's compile database. TensorRT and the Rerun viewer
+  are not compiled here, so not checked. Any warning fails it.
+- The script and config are mounted, so changing them rebuilds nothing.
+- `BUILD_JOBS` comes from the shell or `.env`, as for the other compose files,
+  so the shared build layers stay cached.
+- Neither needs `CAM_NODE_CAMERA_SERIAL`.
 
 ### Live tests
 

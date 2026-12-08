@@ -1,6 +1,8 @@
 # Both Live and unit tests run in the test-runner image.
 #   docker compose -f compose.test.yaml run --rm test-manager-unit
 #   docker compose -f compose.test.yaml run --rm test-manager-live
+#   docker compose -f compose.test.yaml run --rm lint-manager
+# - All modules, as CI runs them: ../../scripts/check.sh
 # - The live test reads every robot's pose from its PLC.
 
 name: manager-test
@@ -22,6 +24,22 @@ services:
   test-manager-unit:
     <<: *test-runner
     command: ["ctest", "--test-dir", "build", "-LE", "live", "--output-on-failure"]
+
+  # clang-tidy on src/ with the repo's root .clang-tidy. Any warning fails.
+  # - Uses the test-runner build's compile database, so nothing compiles again.
+  # - Script and config are mounted, so changing them rebuilds nothing.
+  lint-manager:
+    <<: *test-runner
+    command: ["bash", "/opt/scripts/run-clang-tidy.sh", "src"]
+    volumes:
+      - type: bind
+        source: ../../scripts/run-clang-tidy.sh
+        target: /opt/scripts/run-clang-tidy.sh
+        read_only: true
+      - type: bind
+        source: ../../.clang-tidy
+        target: /src/.clang-tidy
+        read_only: true
 
   # Needs the PLCs and MANAGER_AMS_NET_ID in .env. Each PLC needs a static route
   # for this host's IP.

@@ -1,0 +1,60 @@
+# Unit tests and clang-tidy for each module, in its compose.test.yaml.
+# - Live tests need cameras and PLCs, so they never run here.
+# - Same commands as scripts/check.sh on a dev machine.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.module }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # module: directory under modules/. service: its name in compose.test.yaml.
+        include:
+          - module: manager
+            service: manager
+          - module: cam_node
+            service: cam-node
+    env:
+      # Hosted runners have 4 cores and 16 GB RAM.
+      BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Builds the test-runner image with layers cached in GitHub's cache.
+      # - cam_node's librealsense build is the slow part, cached after the first run.
+      # - source: . builds from the checkout, not a fresh Git context.
+      - name: Build test-runner image
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          workdir: modules/${{ matrix.module }}
+          files: compose.test.yaml
+          targets: test-${{ matrix.service }}-unit
+          load: true
+          set: |
+            *.cache-from=type=gha,scope=${{ matrix.module }}
+            *.cache-to=type=gha,mode=max,scope=${{ matrix.module }}
+
+      # Rebuilds from the builder's local cache, then runs the container.
+      - name: Unit tests
+        run: docker compose -f modules/${{ matrix.module }}/compose.test.yaml run --rm test-${{ matrix.service }}-unit
+
+      - name: clang-tidy
+        run: docker compose -f modules/${{ matrix.module }}/compose.test.yaml run --rm lint-${{ matrix.service }}

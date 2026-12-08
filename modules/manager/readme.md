@@ -87,10 +87,12 @@ docker compose up -d --build manager
 Tests:
 
 ```sh
-./scripts/test.sh                                             # unit tests and clang-tidy, any host
-docker compose -f compose.test.yaml run --rm test-manager-unit  # unit tests on the target
+docker compose -f compose.test.yaml run --rm test-manager-unit  # unit tests, any host
+docker compose -f compose.test.yaml run --rm lint-manager       # clang-tidy, any host
 docker compose -f compose.test.yaml run --rm test-manager-live  # every robot's pose from its PLC
 ```
+
+- `../../scripts/check.sh manager` runs the unit tests and clang-tidy, as CI does.
 
 - The live test connects to each PLC, reads the pose, checks that it updates
   within 1 s and prints the TCP in the world frame.
