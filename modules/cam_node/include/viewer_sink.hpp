@@ -46,9 +46,6 @@ rerun::Image color_image(const rs2::video_frame &frame,
 /// @pre Packed Z16.
 rerun::DepthImage depth_image(const rs2::depth_frame &frame, double range_m);
 
-/// Boxes labelled with confidence.
-rerun::Boxes2D boxes(const std::vector<Detection2D> &detections);
-
 /// Keypoints of all detections.
 rerun::Points2D keypoints(const std::vector<Detection2D> &detections);
 

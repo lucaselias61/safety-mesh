@@ -84,21 +84,6 @@ rerun::DepthImage depth_image(const rs2::depth_frame &frame, double range_m) {
           rerun::components::ValueRange({0.0, range_m * units_per_meter}));
 }
 
-rerun::Boxes2D boxes(const std::vector<Detection2D> &detections) {
-  std::vector<rerun::Vec2D> mins;
-  std::vector<rerun::Vec2D> sizes;
-  std::vector<rerun::components::Text> labels;
-  for (const auto &detection : detections) {
-    const auto &box = detection.bbox.rect;
-    mins.push_back({static_cast<float>(box.x), static_cast<float>(box.y)});
-    sizes.push_back(
-        {static_cast<float>(box.width), static_cast<float>(box.height)});
-    labels.emplace_back(fmt::format("{:.2f}", detection.bbox.confidence));
-  }
-  return rerun::Boxes2D::from_mins_and_sizes(mins, sizes)
-      .with_labels(std::move(labels));
-}
-
 rerun::Points2D keypoints(const std::vector<Detection2D> &detections) {
   std::vector<rerun::components::Position2D> points;
   for (const auto &detection : detections)
@@ -219,8 +204,7 @@ void ViewerSink::frame(const Frames &frames,
   viewer_->set_time(frame_index_++, viewer::capture_time_ns(reference));
   timings(loop_timings);
   if (color_frame) {
-    // Log even when empty, to clear stale boxes.
-    viewer_->log("color/detections", viewer::boxes(detections));
+    // Log even when empty, to clear stale keypoints.
     viewer_->log("color/keypoints", viewer::keypoints(detections));
     viewer_->log("color/skeleton", viewer::skeletons(detections));
     viewer_->log("space/keypoints",

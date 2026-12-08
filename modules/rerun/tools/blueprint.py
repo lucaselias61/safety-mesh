@@ -31,7 +31,7 @@ LATENCY_PATHS = ["wait_ms", "detect_ms", "deproject_ms", "log_ms", "age_ms"]
 
 
 def color_tab(serials):
-    """Color image with detections, keypoints and skeletons."""
+    """Color image with keypoints and skeletons."""
     views = [rrb.Spatial2DView(name=s, origin=f"/cams/{s}/color") for s in serials]
     return rrb.Grid(*views, name="Color")
 
