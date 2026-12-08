@@ -283,6 +283,12 @@ CharucoConfig load_charuco_config(const Path &path) {
                         root.at("marker_size_mm").get<float>() / 1000.0f,
                         root.at("dictionary").get<std::string>()};
     validate_charuco_config(board);
+    // Optional print style for the tools. Checked only, bad value fails here.
+    if (root.contains("hollow")) {
+      const auto hollow = root.at("hollow").get<double>();
+      if (!(hollow > 0 && hollow < 0.5))
+        throw std::invalid_argument("hollow must be in (0, 0.5)");
+    }
     return board;
   } catch (const std::exception &error) {
     throw std::runtime_error("Invalid board file " + path.string() + ": " +

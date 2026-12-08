@@ -1,0 +1,21 @@
+{
+  "serial": "example",
+  "name": "Intel RealSense D455",
+  "stream": "Color",
+  "format": "RGB8",
+  "fps": 5,
+  "width": 1280,
+  "height": 800,
+  "fx": 640.8,
+  "fy": 640.1,
+  "ppx": 643.2,
+  "ppy": 395.7,
+  "model": "Inverse Brown Conrady",
+  "coeffs": [
+    -0.0551,
+    0.0652,
+    -0.0006,
+    0.0009,
+    -0.0209
+  ]
+}

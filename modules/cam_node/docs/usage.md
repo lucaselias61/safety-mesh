@@ -142,6 +142,8 @@ Prints the factory intrinsics and lens distortion of the color stream
 
 - `ppx` and `ppy` count from the center of the top left pixel, like OpenCV.
 - `coeffs` are in SDK order. `calibrate` hands them to OpenCV as `k1 k2 p1 p2 k3`.
+- `tools/sim_calibration.py --intrinsics <file>` simulates `calibrate` with
+  these values, distortion included. See [ChArUco board](charuco.md#check-with-the-tools).
 
 In Docker, `-T` turns off the TTY. With a TTY, stderr goes to the same stream
 as stdout, so error and SDK messages would land in the file:

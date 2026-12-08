@@ -1,0 +1,13 @@
+{
+  "serial": "example",
+  "picked_at": "hand-made",
+  "board_center_m": [0.0, 0.0, 4.0],
+  "board_rotation": [
+    [0.939693, 0.0, -0.34202],
+    [0.0, 1.0, 0.0],
+    [0.34202, 0.0, 0.939693]
+  ],
+  "distance_m": 4.0,
+  "tilt_deg": 20.0,
+  "roll_deg": 0.0
+}

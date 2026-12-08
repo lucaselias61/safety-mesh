@@ -116,6 +116,13 @@ void test_load_charuco_config() {
   CHECK(throws<std::runtime_error>(
       [] { load_charuco_config("/nonexistent/charuco.json"); }));
 
+  // hollow is optional and only checked.
+  const std::string hollow_path = temp_path("world_pose_test_hollow.json");
+  write_board(
+      hollow_path,
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100", "hollow": 0.3})");
+  CHECK(!throws<std::runtime_error>([&] { load_charuco_config(hollow_path); }));
+
   const std::string path = temp_path("world_pose_test_invalid.json");
   const char *invalid[] = {
       "not json",
@@ -124,6 +131,8 @@ void test_load_charuco_config() {
       R"({"rows": 7, "columns": 5, "square_size_mm": -40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100"})",
       R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 40, "dictionary": "DICT_5X5_100"})",
       R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_9X9_50"})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100", "hollow": 0.5})",
+      R"({"rows": 7, "columns": 5, "square_size_mm": 40, "marker_size_mm": 30, "dictionary": "DICT_5X5_100", "hollow": "0.3"})",
   };
   for (const char *json : invalid) {
     write_board(path, json);

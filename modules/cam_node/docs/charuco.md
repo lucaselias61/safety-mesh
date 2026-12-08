@@ -177,6 +177,64 @@ Tilt changes the size the most. D455, `DICT_4X4`, 3.4 px per bit:
 - 3.4 px per bit is near the detection limit. Light, glare and focus can push
   it either way, so size up if the board is not detected reliably.
 
+## Check with the tools
+
+The tools in `tools/` run on the host. `pick_charuco_pose.py` needs the camera
+and a display, the others need only files.
+Their shared code is the `tools/charuco/` package, the scripts are thin
+command lines on top.
+
+```sh
+pip install "opencv-python>=4.7" pyrealsense2==2.58.*
+```
+
+1. Write the camera's intrinsics, see [usage](usage.md#print-the-color-intrinsics):
+
+   ```sh
+   cam_node intrinsics --serial <serial> > tools/fixtures/d455/intrinsics.json
+   ```
+
+2. Pick where the board will hang. Stop the cam-node container first, the
+   camera opens only once:
+
+   ```sh
+   python3 tools/pick_charuco_pose.py --intrinsics tools/fixtures/d455/intrinsics.json \
+       --out tools/fixtures/d455/charuco_pose.json
+   ```
+
+   - Click the board's center on the wall, panel or cardboard it will hang
+     on. Depth around the click gives the plane, the board from `--board` is
+     drawn on it.
+   - `a`/`d` or the arrow keys turn the board by 5°, `[` and `]` by 1°.
+     Click again to move it. Enter saves, Esc quits.
+   - Saves the pose file and a PNG of the frame with the board drawn.
+
+3. Find the cheapest board that passes at that pose. Each size stays centered
+   on the picked spot. Tries full and hollow prints:
+
+   ```sh
+   python3 tools/calc_cheapest_charuco.py --pose tools/fixtures/d455/charuco_pose.json \
+       --intrinsics tools/fixtures/d455/intrinsics.json
+   ```
+
+4. Put its sizes and `hollow` in `charuco.json`, then simulate `calibrate` and
+   print:
+
+   ```sh
+   python3 tools/sim_calibration.py --pose tools/fixtures/d455/charuco_pose.json \
+       --intrinsics tools/fixtures/d455/intrinsics.json
+   python3 tools/gen_charuco.py
+   ```
+
+- The files in `tools/fixtures/d455/` are examples with serial `example`.
+  Replace them with the real camera's.
+- `sim_calibration.py` warns if the pose and the intrinsics come from
+  different cameras.
+- Pick again when the camera or the board's spot moves.
+- Do it for the camera that sees the board smallest. Its pose sets the size.
+- Images are ideal: even light, no glare, perfect print. Real errors are
+  larger, so confirm on the real camera.
+
 ## Check on the real camera
 
 Formulas assume a sharp, evenly lit, matte print. Confirm with any board:

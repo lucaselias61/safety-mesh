@@ -97,7 +97,7 @@ See [inference](inference.md) for model and backend requirements.
 
 ## ChArUco board
 
-[`calibration/charuco.json`](../config/calibration/charuco.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields are required.
+[`calibration/charuco.json`](../config/calibration/charuco.json) describes the printed board used to find a camera's pose in the world frame. One file serves all cameras. All fields but `hollow` are required.
 
 | Field | Meaning |
 | --- | --- |
@@ -106,6 +106,7 @@ See [inference](inference.md) for model and backend requirements.
 | `square_size_mm` | Side of one square, in millimeters. |
 | `marker_size_mm` | Side of one ArUco marker, in millimeters. Smaller than the square. |
 | `dictionary` | ArUco dictionary, `DICT_<N>X<N>_<count>` with N from 4 to 7 and count 50, 100, 250 or 1000. |
+| `hollow` | Optional. Print style: black squares keep only corner patches of this share of a square, more than 0 and less than 0.5. Leave it out for full squares. `calibrate` only checks the value, `tools/gen_charuco.py` and `tools/sim_calibration.py` use it. |
 
 - The file must match the real board exactly. Accurately measure the squares.
 - Generate the board with OpenCV 4.6 or newer. Older versions lay out boards with an even number of rows differently. An odd number of rows avoids the difference.

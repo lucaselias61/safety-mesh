@@ -2,16 +2,17 @@
 """Finds the ChArUco board with the least black ink that calibrates well at one pose.
 
     pip install "opencv-python>=4.7"
-    python3 tools/calc_cheapest_charuco.py --pose D455:4.2:20       # camera:distance m:yaw deg
-    python3 tools/calc_cheapest_charuco.py --pose D455:4.2:20:10    # + pitch 10 deg
-    python3 tools/calc_cheapest_charuco.py --pose D435i:5.5:30 --csv sizes.csv
+    python3 tools/calc_cheapest_charuco.py --pose tools/fixtures/d455/charuco_pose.json \\
+        --intrinsics tools/fixtures/d455/intrinsics.json [--csv sizes.csv]
 
-- Layout from config: rows, columns, dictionary, marker/square ratio. Searches the square size.
-- Each size: eval_charuco.evaluate at the pose.
+- Pose and camera: as sim_calibration.py.
+- Layout from --board: rows, columns, dictionary, marker/square ratio. Searches the square
+  size, each size centered on the picked spot.
 - Pass: calibrate ok, every error at most its threshold. Hollow: also close to full.
-- Tries full and each --shares hollow. Picks least black. --csv: every size tried.
-- Placement never exact. Also try a worse pose: farther, less tilted. Then eval, then a real
-  print in calibrate.
+- Tries full and each --shares hollow, ignores the board's own hollow. Picks least black.
+- --csv: every size tried.
+- Placement never exact. Also try a worse pose (farther, less tilted). Then sim_calibration.py,
+  then a real print in calibrate.
 """
 
 import argparse
@@ -21,8 +22,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import eval_charuco as ev  # noqa: E402
-import gen_charuco as gen  # noqa: E402
+from charuco import board as cb  # noqa: E402
+from charuco import pose as cp  # noqa: E402
+from charuco import projection as proj  # noqa: E402
+from charuco import sim  # noqa: E402
 
 DEFAULT_SHARES = "0.30,0.25,0.20"
 
@@ -45,12 +48,7 @@ LIMIT_NAMES = ("rms", "rotation", "position")
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--pose", type=ev.parse_pose, required=True, metavar="CAMERA:DISTANCE:YAW[:PITCH]",
-                        help=ev.POSE_HELP)
-    parser.add_argument("--config", type=Path, default=ev.DEFAULT_CONFIG,
-                        help="board config (default config/calibration/charuco.json)")
-    parser.add_argument("--thresholds", type=Path, default=ev.DEFAULT_THRESHOLDS,
-                        help="calibrate's thresholds (default config/calibration/thresholds.json)")
+    sim.add_input_args(parser)
     parser.add_argument("--shares", default=DEFAULT_SHARES,
                         help=f"hollow shares to try, comma separated (default {DEFAULT_SHARES})")
     parser.add_argument("--rms-threshold-px", type=float, default=RMS_THRESHOLD_PX,
@@ -71,9 +69,9 @@ def parse_args():
 class Tester:
     """Evaluates boards at one pose. Caches per (square, share)."""
 
-    def __init__(self, config, pose, thresholds, limits, hollow_threshold_px):
+    def __init__(self, config, pose, cam, thresholds, limits, hollow_threshold_px):
         """limits: rms px, rotation deg, position %."""
-        self.config, self.pose, self.thresholds = config, pose, thresholds
+        self.config, self.pose, self.cam, self.thresholds = config, pose, cam, thresholds
         self.limits, self.hollow_threshold_px = dict(zip(LIMIT_NAMES, limits)), hollow_threshold_px
         # (square, share) -> evaluate result.
         self.results = {}
@@ -81,7 +79,8 @@ class Tester:
     def run(self, square_mm, share):
         key = (square_mm, share)
         if key not in self.results:
-            self.results[key] = ev.evaluate(self.config, square_mm, share, self.pose, self.thresholds)
+            self.results[key] = sim.evaluate(self.config, square_mm, share, self.pose, self.cam,
+                                             self.thresholds)
         return self.results[key]
 
     def failures(self, square_mm, share):
@@ -129,22 +128,20 @@ def write_csv(path, tester):
             writer.writerow(row + [" + ".join(tester.failures(square, share))])
 
 
-def estimated_square_mm(config, pose):
+def estimated_square_mm(config, pose, cam):
     """Start size, docs/charuco.md step 5."""
-    cam_name, distance_m, yaw_deg, pitch_deg = pose
     bits = int(config["dictionary"].split("_")[1].split("X")[0]) + 2
-    fx = ev.CAMERAS[cam_name]["f"]
-    tilt = math.radians(ev.tilt_deg(yaw_deg, pitch_deg))
-    marker_m = bits * BIT_PX * distance_m / (fx * math.cos(tilt))
+    tilt = math.radians(cp.tilt_deg(pose))
+    marker_m = bits * BIT_PX * cp.distance_m(pose) / (cam["fx"] * math.cos(tilt))
     return marker_m / (config["marker_size_mm"] / config["square_size_mm"]) * 1000
 
 
-def largest_fitting_square(config, pose, too_big_mm):
+def largest_fitting_square(config, pose, cam, too_big_mm):
     """Largest whole mm square inside the image, below too_big_mm. Bisection."""
     lo, hi = 0, too_big_mm
     while hi - lo > 1:
         mid = (lo + hi) // 2
-        if ev.in_view(config, mid, pose):
+        if proj.in_view(config, mid, pose, cam):
             lo = mid
         else:
             hi = mid
@@ -186,15 +183,16 @@ def main():
     shares = [float(s) for s in args.shares.split(",") if s.strip()]
     if any(not 0 < s < 0.5 for s in shares):
         raise ValueError("--shares must each be more than 0 and less than 0.5.")
-    config = gen.load_board(args.config)
-    thresholds = ev.load_thresholds(args.thresholds)
-    print(f"{config['columns']}x{config['rows']} {config['dictionary']}, {ev.describe_pose(args.pose)}, "
-          f"{ev.FRAMES} frames")
+    pose, cam = sim.load_inputs(args.pose, args.intrinsics)
+    config = cb.load_board(args.board)
+    thresholds = sim.load_thresholds(args.thresholds)
+    print(f"{config['columns']}x{config['rows']} {config['dictionary']}, {sim.FRAMES} frames")
+    print(f"{cp.describe_pose(pose)}")
 
     limits = (args.rms_threshold_px, args.rotation_threshold_deg, args.position_threshold_percent)
-    tester = Tester(config, args.pose, thresholds, limits, args.hollow_threshold_px)
-    start = estimated_square_mm(config, args.pose)
-    fits_mm = largest_fitting_square(config, args.pose, int(4 * start) + 1)
+    tester = Tester(config, pose, cam, thresholds, limits, args.hollow_threshold_px)
+    start = estimated_square_mm(config, pose, cam)
+    fits_mm = largest_fitting_square(config, pose, cam, int(4 * start) + 1)
     results = []
     for share in [None] + shares:
         name = "full" if share is None else f"hollow {share:.2f}"
@@ -204,8 +202,8 @@ def main():
             if fits_mm < int(4 * start):
                 print(f"  {'':12} largest square that fits in the image: {fits_mm} mm")
             continue
-        _, rects, board_w, board_h = ev.board_parts(config, square, share)
-        area = ev.black_area_mm2(rects)
+        _, rects, board_w, board_h = cb.board_parts(config, square, share)
+        area = cb.black_area_mm2(rects)
         results.append((area, share, square, board_w, board_h))
         r = tester.results[(square, share)]
         print(f"  {name:12} square {square} mm, board {board_w:.0f} x {board_h:.0f} mm, "
@@ -221,12 +219,13 @@ def main():
 
     area, share, square, board_w, board_h = min(results, key=lambda r: r[0])
     marker = square * config["marker_size_mm"] / config["square_size_mm"]
-    hollow = "" if share is None else f" --hollow {share:.2f}"
+    hollow = ("and remove hollow" if share is None else f"and hollow {share:.2f}")
     print(f"\nCheapest: {'full' if share is None else f'hollow {share:.2f}'}, square {square} mm, "
           f"board {board_w:.0f} x {board_h:.0f} mm, black {area:,.0f} mm^2")
-    print(f"  set square_size_mm {square} and marker_size_mm {marker:g} in {args.config}, then:")
-    print(f"  python3 tools/gen_charuco.py{hollow}")
-    print(f"  python3 tools/eval_charuco.py --pose {ev.pose_text(args.pose)}{hollow}")
+    print(f"  set square_size_mm {square}, marker_size_mm {marker:g} {hollow} in {args.board}, then:")
+    print(f"  python3 tools/gen_charuco.py --config {args.board}")
+    print(f"  python3 tools/sim_calibration.py --pose {args.pose} --intrinsics {args.intrinsics} "
+          f"--board {args.board}")
     return 0
 
 
